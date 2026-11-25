@@ -3,6 +3,8 @@ import { AuthProvider, ThemeProvider, ToastProvider } from './providers';
 import { AuthPage } from '../features/auth/AuthPage';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
+import { IdeasListPage } from '../features/ideas/IdeasListPage';
+import { IdeaDetailPage } from '../features/ideas/IdeaDetailPage';
 import { IdeasPlaceholderPage } from '../features/ideas/IdeasPlaceholderPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 
@@ -21,16 +23,19 @@ export function App() {
                   <Route
                     path="/ideas"
                     element={
-                      <IdeasPlaceholderPage
+                      <IdeasListPage
+                        scope="all"
                         title="All Ideas"
                         description="Every gem, reflection, and technical concept in your vault."
                       />
                     }
                   />
+                  <Route path="/ideas/:id" element={<IdeaDetailPage />} />
                   <Route
                     path="/recent-added"
                     element={
-                      <IdeasPlaceholderPage
+                      <IdeasListPage
+                        scope="recent-added"
                         title="Recently Added"
                         description="Ideas you captured most recently."
                       />
@@ -39,7 +44,8 @@ export function App() {
                   <Route
                     path="/recent-updated"
                     element={
-                      <IdeasPlaceholderPage
+                      <IdeasListPage
+                        scope="recent-updated"
                         title="Recently Updated"
                         description="Ideas with the latest edits or development entries."
                       />
@@ -48,7 +54,8 @@ export function App() {
                   <Route
                     path="/favourites"
                     element={
-                      <IdeasPlaceholderPage
+                      <IdeasListPage
+                        scope="favourites"
                         title="Favourites"
                         description="Your most important and revisited ideas."
                       />
@@ -59,7 +66,7 @@ export function App() {
                     element={
                       <IdeasPlaceholderPage
                         title="Collections"
-                        description="Group related ideas around broader ecosystems and themes."
+                        description="Group related ideas around broader ecosystems and themes (Phase 3)."
                       />
                     }
                   />
@@ -68,7 +75,7 @@ export function App() {
                     element={
                       <IdeasPlaceholderPage
                         title="Categories"
-                        description="Organise ideas across Tech, Islamic, Research, and custom domains."
+                        description="Organise ideas across Tech, Islamic, Research, and custom domains (Phase 3)."
                       />
                     }
                   />
@@ -77,14 +84,15 @@ export function App() {
                     element={
                       <IdeasPlaceholderPage
                         title="Tags"
-                        description="Cross-cutting labels across all your ideas."
+                        description="Cross-cutting labels across all your ideas (Phase 3)."
                       />
                     }
                   />
                   <Route
                     path="/archived"
                     element={
-                      <IdeasPlaceholderPage
+                      <IdeasListPage
+                        scope="archived"
                         title="Archived"
                         description="Preserved ideas tucked away from your active view."
                       />

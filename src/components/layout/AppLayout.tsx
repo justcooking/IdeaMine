@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Archive,
@@ -21,6 +21,7 @@ import {
 import { useAuth, useTheme } from '../../app/providers';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
+import { QuickCaptureModal } from '../../features/ideas/QuickCaptureModal';
 
 interface NavItem {
   to: string;
@@ -51,6 +52,24 @@ export function AppLayout() {
   const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [refreshCounter, setRefreshCounter] = useState(0);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickCaptureOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const openQuickCapture = () => {
+    setMobileOpen(false);
+    setQuickCaptureOpen(true);
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -112,15 +131,14 @@ export function AppLayout() {
         </div>
 
         <div className="mb-4 px-1">
-          <Button
-            className="w-full justify-start"
-            onClick={() => {
-              setMobileOpen(false);
-              navigate('/ideas?new=1');
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Idea</span>
+          <Button className="w-full justify-between" onClick={openQuickCapture}>
+            <span className="inline-flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              <span>New Idea</span>
+            </span>
+            <kbd className="hidden sm:inline rounded bg-blue-500/30 px-1.5 py-0.5 font-mono text-[10px]">
+              ⌘K
+            </kbd>
           </Button>
         </div>
 
@@ -197,15 +215,21 @@ export function AppLayout() {
             <Gem className="h-4 w-4 text-blue-600" />
             <span className="font-semibold text-sm">IdeaMine</span>
           </div>
-          <Button size="sm" onClick={() => navigate('/ideas?new=1')}>
+          <Button size="sm" onClick={openQuickCapture}>
             <Plus className="h-4 w-4" />
           </Button>
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-8 lg:px-10 max-w-6xl w-full mx-auto">
-          <Outlet />
+          <Outlet context={{ openQuickCapture, refreshCounter }} />
         </main>
       </div>
+
+      <QuickCaptureModal
+        open={quickCaptureOpen}
+        onClose={() => setQuickCaptureOpen(false)}
+        onCreated={() => setRefreshCounter((c) => c + 1)}
+      />
     </div>
   );
 }
