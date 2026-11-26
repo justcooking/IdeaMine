@@ -1,32 +1,50 @@
-# React + TypeScript + Vite
+# IdeaMine — Personal Idea Vault
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A private, distraction-free personal repository to **Capture, Organise, Develop, Connect, and Preserve** ideas across Tech, Islamic, Research, and personal domains.
 
-Currently, two official plugins are available:
+> **Never let an interesting idea get lost.**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Tiptap, DOMPurify, Lucide Icons
+- **Backend & Auth:** Supabase (PostgreSQL, Row Level Security, Storage, Edge Functions)
+- **Deployment:** Vercel
 
-## React Compiler
+## Core Features
+- **Quick Capture (`Ctrl/Cmd + K`):** Capture an idea in seconds with only a title required; `Ctrl/Cmd + Enter` saves immediately.
+- **Organisation:** 9 default categories + custom categories, reusable `#tags`, many-to-many **Collections**, Favourites, Archive, and optional statuses.
+- **Idea Evolution:** Rich-text notes (Tiptap + DOMPurify), chronological **Development Log** (kept separate from the original idea), **References**, **Decision History**, and private **Storage Attachments** (up to 10 MB).
+- **Search & Discovery:** PostgreSQL full-text search across titles, notes, development entries, tags, and references, plus **Memory Recall** (natural-language matching via Supabase Edge Function + local fuzzy fallback).
+- **Connections & Idea Graph:** Bidirectional idea linking with an interactive SVG **Idea Graph** (`/graph`).
+- **Data Ownership:** Single-idea and full-vault export in **JSON** and **Markdown**, plus full account + storage deletion.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local Setup
 
-## Expanding the Oxlint configuration
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+2. **Configure environment variables**
+   Copy `.env.example` to `.env` and add your Supabase project URL and anon/publishable key:
+   ```env
+   VITE_SUPABASE_URL=https://your-project-id.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   ```
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+3. **Run Supabase SQL migrations**
+   Execute the files in `supabase/migrations/` in order (`0001` through `0006`) in the Supabase SQL Editor.
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+4. **Start development server**
+   ```bash
+   npm run dev
+   ```
+
+## Optional Edge Functions (Supabase CLI)
+- `supabase functions deploy ai-recall` (set `GEMINI_API_KEY` secret for AI Memory Recall)
+- `supabase functions deploy delete-account` (for self-service account + storage deletion)
+
+## Deploying to Vercel
+1. Push to GitHub and import the repository in [Vercel](https://vercel.com).
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project Environment Variables.
+3. Deploy — `vercel.json` handles SPA routing and security headers automatically.
+4. Add your production Vercel URL to Supabase **Authentication → URL Configuration → Redirect URLs**.
