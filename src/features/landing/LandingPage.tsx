@@ -11,10 +11,12 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
-import { useAuth } from '../../app/providers';
+import { useAuth, useTheme } from '../../app/providers';
+import { FluxLines } from '../../components/ui/FluxLines';
 
 export function LandingPage() {
   const { session, loading } = useAuth();
+  const { resolvedTheme } = useTheme();
 
   if (!loading && session) {
     return <Navigate to="/ideas" replace />;
@@ -61,8 +63,43 @@ export function LandingPage() {
         </nav>
       </header>
 
-      {/* Hero Section */}
-      <section className="mx-auto max-w-5xl px-6 pt-16 pb-20">
+      {/* Hero Section with calm FluxLines backdrop */}
+      <section className="relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+          }}
+        >
+          <FluxLines
+            colors={
+              resolvedTheme === 'dark'
+                ? ['#b4a7ff', '#7c69ef', '#a1a1aa']
+                : ['#7c69ef', '#525252', '#b4a7ff']
+            }
+            speed={0.18}
+            scale={1.85}
+            turbulence={0.42}
+            fluidity={0.32}
+            rimWidth={0.22}
+            sharpness={2.2}
+            shimmer={0.6}
+            glow={1.15}
+            lineWidth={0.8}
+            flowDirection="down"
+            opacity={resolvedTheme === 'dark' ? 0.42 : 0.24}
+            mouseInteraction
+            mouseStrength={0.55}
+            mouseRadius={0.35}
+            mouseDampening={0.35}
+            clickSwirl={false}
+            lightMode={resolvedTheme === 'light'}
+            transparent
+          />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-5xl px-6 pt-16 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-editorial text-4xl sm:text-5xl leading-[1.08] font-normal tracking-tight text-[#141414] dark:text-[#f4f4f2]">
@@ -141,6 +178,7 @@ export function LandingPage() {
               </div>
             </div>
           </div>
+        </div>
         </div>
       </section>
 
