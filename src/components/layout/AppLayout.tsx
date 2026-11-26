@@ -75,7 +75,7 @@ export function AppLayout() {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/login');
+    navigate('/');
   };
 
   const toggleTheme = () => {
