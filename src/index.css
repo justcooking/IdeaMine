@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f7f4ee;
-    --bg-sidebar: #fdfbf7;
-    --bg-surface: #fdfbf7;
-    --bg-raised: #efe9df;
-    --border-hairline: rgba(31, 27, 22, 0.09);
-    --text-primary: #1f1b16;
-    --text-secondary: #5e554a;
-    --text-muted: #7b7266;
-    --accent: #b45309;
-    --accent-hover: #92400e;
+    --bg-canvas: #ededec;
+    --bg-sidebar: #f6f6f5;
+    --bg-surface: #ffffff;
+    --bg-raised: #e4e4e2;
+    --border-hairline: rgba(20, 20, 20, 0.09);
+    --text-primary: #141414;
+    --text-secondary: #525252;
+    --text-muted: #737373;
+    --accent: #7c69ef;
+    --accent-pill: #b4a7ff;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dark {
-    --bg-canvas: #161513;
-    --bg-sidebar: #12110f;
-    --bg-surface: #1c1a18;
-    --bg-raised: #262421;
-    --border-hairline: rgba(239, 233, 222, 0.09);
-    --text-primary: #efe9de;
-    --text-secondary: #aaa398;
-    --text-muted: #8a847a;
-    --accent: #d97706;
-    --accent-hover: #f59e0b;
+    --bg-canvas: #0e0e10;
+    --bg-sidebar: #141416;
+    --bg-surface: #18181b;
+    --bg-raised: #222226;
+    --border-hairline: rgba(244, 244, 242, 0.09);
+    --text-primary: #f4f4f2;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --accent: #b4a7ff;
+    --accent-pill: #b4a7ff;
   }
 
   body {
@@ -106,8 +106,8 @@
 }
 
 .tiptap-content pre {
-  background-color: #1c1a18;
-  color: #efe9de;
+  background-color: #141416;
+  color: #f4f4f2;
   padding: 0.85rem 1rem;
   border-radius: 0.75rem;
   overflow-x: auto;

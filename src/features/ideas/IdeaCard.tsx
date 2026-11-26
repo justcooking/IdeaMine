@@ -24,7 +24,7 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
     <Link
       to={`/ideas/${idea.id}`}
       className={cn(
-        'group relative flex rounded-[14px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-5 transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[rgba(31,27,22,0.2)] dark:hover:border-[rgba(239,233,222,0.2)]',
+        'group relative flex rounded-[16px] border border-black/8 dark:border-white/9 bg-[#f6f6f5] dark:bg-[#161618] p-5 transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white dark:hover:bg-[#1c1c20] hover:border-black/15 dark:hover:border-white/15',
         layout === 'grid'
           ? 'flex-col justify-between gap-4'
           : 'flex-col sm:flex-row sm:items-center sm:justify-between gap-3'
@@ -32,7 +32,7 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
     >
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-editorial text-lg font-medium leading-snug text-[#1f1b16] dark:text-[#efe9de] group-hover:text-[#b45309] dark:group-hover:text-[#d97706] transition-colors duration-150 line-clamp-2">
+          <h3 className="font-editorial text-lg font-medium leading-snug text-[#141414] dark:text-[#f4f4f2] group-hover:text-[#7c69ef] dark:group-hover:text-[#b4a7ff] transition-colors duration-150 line-clamp-2">
             {idea.title}
           </h3>
           <button
@@ -41,8 +41,8 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
             className={cn(
               'shrink-0 rounded-lg p-1.5 transition-colors duration-150 cursor-pointer',
               idea.is_favourite
-                ? 'text-[#b45309] dark:text-[#d97706] hover:bg-[#b45309]/10'
-                : 'text-[#7b7266]/50 hover:text-[#5e554a] dark:text-[#8a847a]/50 dark:hover:text-[#aaa398]'
+                ? 'text-[#7c69ef] dark:text-[#b4a7ff] hover:bg-[#7c69ef]/10'
+                : 'text-[#737373]/50 hover:text-[#525252] dark:text-[#71717a]/50 dark:hover:text-[#a1a1aa]'
             )}
             aria-label={idea.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
           >

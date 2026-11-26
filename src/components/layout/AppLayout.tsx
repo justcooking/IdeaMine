@@ -99,12 +99,12 @@ export function AppLayout() {
               cn(
                 'flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
                 isActive
-                  ? 'bg-[#efe9df] text-[#1f1b16] font-medium dark:bg-[#262421] dark:text-[#efe9de]'
-                  : 'text-[#5e554a] font-normal hover:bg-[#efe9df]/55 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421]/60 dark:hover:text-[#efe9de]'
+                  ? 'bg-[#e4e4e2] text-[#141414] font-medium dark:bg-[#222226] dark:text-[#f4f4f2]'
+                  : 'text-[#525252] font-normal hover:bg-[#e4e4e2]/60 hover:text-[#141414] dark:text-[#a1a1aa] dark:hover:bg-[#222226]/70 dark:hover:text-[#f4f4f2]'
               )
             }
           >
-            <Icon className="h-4 w-4 shrink-0 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
+            <Icon className="h-4 w-4 shrink-0 text-[#737373] dark:text-[#71717a]" strokeWidth={1.5} />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -113,12 +113,12 @@ export function AppLayout() {
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#fdfbf7] dark:bg-[#12110f] border-r border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] px-3 py-4">
+    <div className="flex h-full flex-col justify-between bg-[#f6f6f5] dark:bg-[#141416] border-r border-black/8 dark:border-white/8 px-3 py-4">
       <div>
         <div className="flex items-center justify-between px-2 pb-4">
           <div className="flex items-center gap-2.5">
-            <Gem className="h-[18px] w-[18px] text-[#b45309] dark:text-[#d97706]" strokeWidth={1.6} />
-            <span className="font-editorial text-lg font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
+            <Gem className="h-[18px] w-[18px] text-[#7c69ef] dark:text-[#b4a7ff]" strokeWidth={1.6} />
+            <span className="font-editorial text-lg font-medium tracking-tight text-[#141414] dark:text-[#f4f4f2]">
               IdeaMine
             </span>
           </div>
@@ -189,7 +189,7 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f7f4ee] dark:bg-[#161513] text-[#1f1b16] dark:text-[#efe9de]">
+    <div className="flex min-h-screen bg-[#ededec] dark:bg-[#0e0e10] text-[#141414] dark:text-[#f4f4f2]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
         {sidebarContent}
@@ -199,7 +199,7 @@ export function AppLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#1f1b16]/40 dark:bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-50 w-[248px] max-w-[80vw] h-full">{sidebarContent}</div>
@@ -208,17 +208,17 @@ export function AppLayout() {
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] bg-[#fdfbf7]/90 dark:bg-[#12110f]/90 backdrop-blur-md px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/8 dark:border-white/8 bg-[#f6f6f5]/90 dark:bg-[#141416]/90 backdrop-blur-md px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-[#5e554a] hover:bg-[#efe9df] dark:text-[#aaa398] dark:hover:bg-[#262421] cursor-pointer"
+            className="rounded-lg p-2 text-[#525252] hover:bg-[#e4e4e2] dark:text-[#a1a1aa] dark:hover:bg-[#222226] cursor-pointer"
             aria-label="Open navigation"
           >
             <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
           <div className="flex items-center gap-2">
-            <Gem className="h-4 w-4 text-[#b45309] dark:text-[#d97706]" strokeWidth={1.6} />
+            <Gem className="h-4 w-4 text-[#7c69ef] dark:text-[#b4a7ff]" strokeWidth={1.6} />
             <span className="font-editorial text-base font-medium">IdeaMine</span>
           </div>
           <Button size="sm" variant="secondary" onClick={openQuickCapture} aria-label="New Idea">

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, ThemeProvider, ToastProvider } from './providers';
 import { AuthPage } from '../features/auth/AuthPage';
+import { LandingPage } from '../features/landing/LandingPage';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
 import { IdeasListPage } from '../features/ideas/IdeasListPage';
@@ -52,11 +53,11 @@ export function App() {
           <BrowserRouter>
             <Suspense fallback={<RouteFallback />}>
               <Routes>
+                <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<AuthPage />} />
 
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppLayout />}>
-                    <Route path="/" element={<Navigate to="/ideas" replace />} />
                     <Route
                       path="/ideas"
                       element={
