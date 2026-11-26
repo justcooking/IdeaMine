@@ -5,6 +5,7 @@ import {
   Clock,
   FolderKanban,
   Gem,
+  GitFork,
   Layers,
   Lightbulb,
   LogOut,
@@ -40,6 +41,7 @@ const orgNav: NavItem[] = [
   { to: '/collections', label: 'Collections', icon: Layers },
   { to: '/categories', label: 'Categories', icon: FolderKanban },
   { to: '/tags', label: 'Tags', icon: Tag },
+  { to: '/graph', label: 'Idea Graph', icon: GitFork },
 ];
 
 const otherNav: NavItem[] = [

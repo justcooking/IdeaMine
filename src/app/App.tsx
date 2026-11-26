@@ -9,6 +9,7 @@ import { CollectionsPage } from '../features/organisation/CollectionsPage';
 import { CollectionDetailPage } from '../features/organisation/CollectionDetailPage';
 import { CategoriesPage } from '../features/organisation/CategoriesPage';
 import { TagsPage } from '../features/organisation/TagsPage';
+import { RelationshipGraphPage } from '../features/graph/RelationshipGraphPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 
 export function App() {
@@ -68,6 +69,7 @@ export function App() {
                   <Route path="/collections/:id" element={<CollectionDetailPage />} />
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/tags" element={<TagsPage />} />
+                  <Route path="/graph" element={<RelationshipGraphPage />} />
                   <Route
                     path="/archived"
                     element={

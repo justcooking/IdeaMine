@@ -39,6 +39,10 @@ import {
 } from '../../services/evolution.service';
 import { listAttachments } from '../../services/attachments.service';
 import {
+  listRelatedIdeas,
+  type RelatedIdeaItem,
+} from '../../services/relationships.service';
+import {
   IDEA_STATUSES,
   type Attachment,
   type Category,
@@ -61,6 +65,7 @@ import { DevelopmentEntriesPanel } from '../evolution/DevelopmentEntriesPanel';
 import { ReferencesPanel } from '../evolution/ReferencesPanel';
 import { DecisionsPanel } from '../evolution/DecisionsPanel';
 import { AttachmentsPanel } from '../evolution/AttachmentsPanel';
+import { RelatedIdeasPanel } from '../graph/RelatedIdeasPanel';
 
 export function IdeaDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -76,6 +81,7 @@ export function IdeaDetailPage() {
   const [references, setReferences] = useState<Reference[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [related, setRelated] = useState<RelatedIdeaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -116,6 +122,7 @@ export function IdeaDetailPage() {
         fetchedRefs,
         fetchedDecisions,
         fetchedAttachments,
+        fetchedRelated,
       ] = await Promise.all([
         getIdeaById(id),
         listCategories(),
@@ -125,6 +132,7 @@ export function IdeaDetailPage() {
         listReferences(id),
         listDecisions(id),
         listAttachments(id),
+        listRelatedIdeas(id),
       ]);
       setIdea(fetchedIdea);
       setCategories(fetchedCategories);
@@ -134,6 +142,7 @@ export function IdeaDetailPage() {
       setReferences(fetchedRefs);
       setDecisions(fetchedDecisions);
       setAttachments(fetchedAttachments);
+      setRelated(fetchedRelated);
       if (fetchedIdea) syncForm(fetchedIdea);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load idea.', 'error');
@@ -672,6 +681,14 @@ export function IdeaDetailPage() {
         ideaId={idea.id}
         attachments={attachments}
         onChange={setAttachments}
+      />
+
+      <RelatedIdeasPanel
+        ideaId={idea.id}
+        related={related}
+        onRefresh={async () => {
+          setRelated(await listRelatedIdeas(idea.id));
+        }}
       />
 
       {/* Delete Confirmation Dialog */}
