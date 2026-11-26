@@ -26,6 +26,7 @@ export interface CreateIdeaInput {
 export interface UpdateIdeaInput {
   title?: string;
   description?: string | null;
+  content_json?: Record<string, unknown> | null;
   content_text?: string | null;
   category_id?: string | null;
   status?: IdeaStatus | null;
@@ -143,6 +144,7 @@ export async function updateIdea(id: string, input: UpdateIdeaInput): Promise<Id
   const payload: Record<string, unknown> = {};
   if (input.title !== undefined) payload.title = input.title.trim();
   if (input.description !== undefined) payload.description = input.description?.trim() || null;
+  if (input.content_json !== undefined) payload.content_json = input.content_json;
   if (input.content_text !== undefined) payload.content_text = input.content_text?.trim() || null;
   if (input.category_id !== undefined) payload.category_id = input.category_id || null;
   if (input.status !== undefined) payload.status = input.status || null;

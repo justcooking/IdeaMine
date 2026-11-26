@@ -33,11 +33,21 @@ import {
   removeTagFromIdea,
 } from '../../services/organisation.service';
 import {
+  listDecisions,
+  listDevelopmentEntries,
+  listReferences,
+} from '../../services/evolution.service';
+import { listAttachments } from '../../services/attachments.service';
+import {
   IDEA_STATUSES,
+  type Attachment,
   type Category,
   type Collection,
+  type Decision,
+  type DevelopmentEntry,
   type Idea,
   type IdeaStatus,
+  type Reference,
   type Tag,
 } from '../../types/domain';
 import { cn, formatFullDate } from '../../lib/utils';
@@ -45,6 +55,12 @@ import { Badge, StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
+import { RichTextEditor } from '../../components/editor/RichTextEditor';
+import { RichTextViewer } from '../../components/editor/RichTextViewer';
+import { DevelopmentEntriesPanel } from '../evolution/DevelopmentEntriesPanel';
+import { ReferencesPanel } from '../evolution/ReferencesPanel';
+import { DecisionsPanel } from '../evolution/DecisionsPanel';
+import { AttachmentsPanel } from '../evolution/AttachmentsPanel';
 
 export function IdeaDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -56,6 +72,10 @@ export function IdeaDetailPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [allCollections, setAllCollections] = useState<Collection[]>([]);
+  const [entries, setEntries] = useState<DevelopmentEntry[]>([]);
+  const [references, setReferences] = useState<Reference[]>([]);
+  const [decisions, setDecisions] = useState<Decision[]>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -65,6 +85,7 @@ export function IdeaDetailPage() {
   // Edit form state
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [contentJson, setContentJson] = useState<Record<string, unknown> | null>(null);
   const [contentText, setContentText] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
@@ -76,6 +97,7 @@ export function IdeaDetailPage() {
   const syncForm = (data: Idea) => {
     setTitle(data.title);
     setDescription(data.description ?? '');
+    setContentJson(data.content_json ?? null);
     setContentText(data.content_text ?? '');
     setCategoryId(data.category_id ?? '');
     setStatus(data.status ?? '');
@@ -85,17 +107,33 @@ export function IdeaDetailPage() {
     if (!id) return;
     setLoading(true);
     try {
-      const [fetchedIdea, fetchedCategories, fetchedTags, fetchedCollections] =
-        await Promise.all([
-          getIdeaById(id),
-          listCategories(),
-          listTags(),
-          listCollections(),
-        ]);
+      const [
+        fetchedIdea,
+        fetchedCategories,
+        fetchedTags,
+        fetchedCollections,
+        fetchedEntries,
+        fetchedRefs,
+        fetchedDecisions,
+        fetchedAttachments,
+      ] = await Promise.all([
+        getIdeaById(id),
+        listCategories(),
+        listTags(),
+        listCollections(),
+        listDevelopmentEntries(id),
+        listReferences(id),
+        listDecisions(id),
+        listAttachments(id),
+      ]);
       setIdea(fetchedIdea);
       setCategories(fetchedCategories);
       setAllTags(fetchedTags);
       setAllCollections(fetchedCollections);
+      setEntries(fetchedEntries);
+      setReferences(fetchedRefs);
+      setDecisions(fetchedDecisions);
+      setAttachments(fetchedAttachments);
       if (fetchedIdea) syncForm(fetchedIdea);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load idea.', 'error');
@@ -138,6 +176,7 @@ export function IdeaDetailPage() {
       const updated = await updateIdea(idea.id, {
         title,
         description: description || null,
+        content_json: contentJson,
         content_text: contentText || null,
         category_id: categoryId || null,
         status: status || null,
@@ -446,14 +485,15 @@ export function IdeaDetailPage() {
 
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Detailed Notes (Rich-text editor arrives in Phase 4)
+                Rich-Text Notes
               </label>
-              <textarea
-                rows={8}
-                value={contentText}
-                onChange={(e) => setContentText(e.target.value)}
-                placeholder="Expand on the concept, architecture, references, or thoughts..."
-                className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              <RichTextEditor
+                initialJson={contentJson}
+                initialText={contentText}
+                onChange={(json, text) => {
+                  setContentJson(json);
+                  setContentText(text);
+                }}
               />
             </div>
           </div>
@@ -493,11 +533,10 @@ export function IdeaDetailPage() {
                 <p className="text-sm italic text-zinc-400">No summary added yet.</p>
               )}
 
-              {idea.content_text && (
-                <div className="prose prose-zinc dark:prose-invert max-w-none text-sm leading-relaxed whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
-                  {idea.content_text}
-                </div>
-              )}
+              <RichTextViewer
+                contentJson={idea.content_json}
+                contentText={idea.content_text}
+              />
             </section>
           </>
         )}
@@ -505,7 +544,6 @@ export function IdeaDetailPage() {
 
       {/* Organisation: Tags & Collections */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Tags Panel */}
         <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <TagIcon className="h-4 w-4 text-zinc-400" />
@@ -556,7 +594,6 @@ export function IdeaDetailPage() {
           </form>
         </section>
 
-        {/* Collections Panel */}
         <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Layers className="h-4 w-4 text-zinc-400" />
@@ -609,6 +646,33 @@ export function IdeaDetailPage() {
           )}
         </section>
       </div>
+
+      {/* Development Log */}
+      <DevelopmentEntriesPanel
+        ideaId={idea.id}
+        entries={entries}
+        onChange={setEntries}
+      />
+
+      {/* References, Decision History, Attachments */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ReferencesPanel
+          ideaId={idea.id}
+          references={references}
+          onChange={setReferences}
+        />
+        <DecisionsPanel
+          ideaId={idea.id}
+          decisions={decisions}
+          onChange={setDecisions}
+        />
+      </div>
+
+      <AttachmentsPanel
+        ideaId={idea.id}
+        attachments={attachments}
+        onChange={setAttachments}
+      />
 
       {/* Delete Confirmation Dialog */}
       <Dialog
