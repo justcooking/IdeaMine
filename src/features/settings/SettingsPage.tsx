@@ -1,19 +1,28 @@
 import React, { useState } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Download, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
 import { useAuth, useTheme, useToast } from '../../app/providers';
 import { supabase } from '../../lib/supabase';
+import { exportFullVault } from '../../services/export.service';
 import { cn } from '../../lib/utils';
 import type { ThemePreference } from '../../types/domain';
 import { Button } from '../../components/ui/Button';
+import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
 
 export function SettingsPage() {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [exporting, setExporting] = useState<'json' | 'markdown' | null>(null);
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,10 +55,44 @@ export function SettingsPage() {
     }
   };
 
+  const handleExport = async (format: 'json' | 'markdown') => {
+    setExporting(format);
+    try {
+      await exportFullVault(format);
+      showToast(`Vault exported as ${format.toUpperCase()}.`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Export failed.', 'error');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (confirmText !== 'DELETE') return;
+    setDeletingAccount(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-account');
+      if (error || data?.error) {
+        throw new Error(
+          data?.error ||
+            error?.message ||
+            'Account deletion requires deploying the delete-account Edge Function.'
+        );
+      }
+      await signOut();
+      showToast('Your account and all vault data have been deleted.', 'info');
+      navigate('/login');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete account.', 'error');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const themeOptions: Array<{
     value: ThemePreference;
     label: string;
-    icon: React.ComponentType<{ className?: string }>;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
     { value: 'light', label: 'Light', icon: Sun },
     { value: 'dark', label: 'Dark', icon: Moon },
@@ -57,19 +100,21 @@ export function SettingsPage() {
   ];
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Manage your vault appearance, profile, and account preferences.
+        <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-[#1f1b16] dark:text-[#efe9de]">
+          Settings
+        </h1>
+        <p className="mt-1 text-sm text-[#5e554a] dark:text-[#aaa398]">
+          Manage your vault appearance, profile, exports, and account
         </p>
       </div>
 
       {/* Appearance */}
-      <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-        <h2 className="text-sm font-semibold">Appearance</h2>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Choose how IdeaMine looks on this device.
+      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6">
+        <h2 className="text-sm font-medium">Appearance</h2>
+        <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
+          Choose how IdeaMine looks on this device
         </p>
         <div className="mt-4 grid grid-cols-3 gap-3">
           {themeOptions.map(({ value, label, icon: Icon }) => (
@@ -78,13 +123,13 @@ export function SettingsPage() {
               type="button"
               onClick={() => handleThemeSelect(value)}
               className={cn(
-                'flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
+                'flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
                 theme === value
-                  ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-950/40 dark:text-blue-300'
-                  : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                  ? 'border-[#b45309] bg-[#b45309]/10 text-[#92400e] dark:border-[#d97706] dark:bg-[#d97706]/15 dark:text-[#f59e0b]'
+                  : 'border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] text-[#5e554a] dark:text-[#aaa398] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421]'
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
               <span>{label}</span>
             </button>
           ))}
@@ -92,8 +137,8 @@ export function SettingsPage() {
       </section>
 
       {/* Profile */}
-      <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-        <h2 className="text-sm font-semibold">Profile</h2>
+      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6">
+        <h2 className="text-sm font-medium">Profile</h2>
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
           <Input label="Email" value={user?.email ?? ''} disabled />
           <Input
@@ -107,6 +152,97 @@ export function SettingsPage() {
           </Button>
         </form>
       </section>
+
+      {/* Data Ownership & Export */}
+      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
+        <div>
+          <h2 className="text-sm font-medium">Data Ownership & Export</h2>
+          <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
+            Download your entire IdeaMine vault—including ideas, categories, tags, collections,
+            development logs, decisions, references, and relationships.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            loading={exporting === 'json'}
+            onClick={() => handleExport('json')}
+          >
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            <span>Export Full Vault (JSON)</span>
+          </Button>
+          <Button
+            variant="secondary"
+            loading={exporting === 'markdown'}
+            onClick={() => handleExport('markdown')}
+          >
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            <span>Export Full Vault (Markdown)</span>
+          </Button>
+        </div>
+      </section>
+
+      {/* Danger Zone */}
+      <section className="rounded-[16px] border border-[#dc2626]/25 bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
+        <div>
+          <h2 className="text-sm font-medium text-[#dc2626] dark:text-[#e5484d]">
+            Delete Account
+          </h2>
+          <p className="mt-1 text-xs text-[#5e554a] dark:text-[#aaa398]">
+            Permanently delete your account, all ideas, development logs, and private attachments.
+            This action cannot be undone.
+          </p>
+        </div>
+        <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+          <span>Delete Account</span>
+        </Button>
+      </section>
+
+      <Dialog
+        open={deleteOpen}
+        onClose={() => {
+          setDeleteOpen(false);
+          setConfirmText('');
+        }}
+        title="Permanently Delete Account"
+        subtitle="All ideas, collections, and private storage attachments will be erased"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
+            Consider exporting your vault first. To confirm permanent deletion, type{' '}
+            <code className="font-mono-meta font-medium text-[#1f1b16] dark:text-[#efe9de]">
+              DELETE
+            </code>{' '}
+            below.
+          </p>
+          <Input
+            placeholder="Type DELETE to confirm"
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setDeleteOpen(false);
+                setConfirmText('');
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={confirmText !== 'DELETE'}
+              loading={deletingAccount}
+              onClick={handleDeleteAccount}
+            >
+              Delete Everything
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

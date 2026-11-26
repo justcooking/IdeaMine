@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Calendar,
   Clock,
+  Download,
   Layers,
   Pencil,
   Plus,
@@ -38,6 +39,7 @@ import {
   listReferences,
 } from '../../services/evolution.service';
 import { listAttachments } from '../../services/attachments.service';
+import { exportSingleIdea } from '../../services/export.service';
 import {
   listRelatedIdeas,
   type RelatedIdeaItem,
@@ -416,6 +418,34 @@ export function IdeaDetailPage() {
                 <span>Archive</span>
               </>
             )}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              exportSingleIdea(idea, 'markdown').catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
+              )
+            }
+            title="Export as Markdown"
+          >
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            <span>MD</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              exportSingleIdea(idea, 'json').catch((err) =>
+                showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
+              )
+            }
+            title="Export as JSON"
+          >
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            <span>JSON</span>
           </Button>
 
           <Button
