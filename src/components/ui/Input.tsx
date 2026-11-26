@@ -14,7 +14,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
           >
             {label}
           </label>
@@ -23,13 +23,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            'h-10 w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-colors',
-            error && 'border-red-500 focus:border-red-500 focus:ring-red-500/20',
+            'h-10 w-full rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none focus:ring-2 focus:ring-[#b45309]/15 transition-[border-color,box-shadow] duration-150',
+            error && 'border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]/15',
             className
           )}
           {...props}
         />
-        {error && <span className="text-xs text-red-500">{error}</span>}
+        {error && <span className="text-xs text-[#dc2626] dark:text-[#e5484d]">{error}</span>}
       </div>
     );
   }

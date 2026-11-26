@@ -89,7 +89,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
       open={open}
       onClose={handleClose}
       title="Quick Capture"
-      subtitle="Preserve the spark now. Organise or expand it later."
+      subtitle="Preserve the spark now and organise it later"
     >
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-4">
         <Input
@@ -104,7 +104,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="quick-description"
-            className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
           >
             Notes / Summary (optional)
           </label>
@@ -114,7 +114,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
             placeholder="Jot down the core thought, context, or why it matters..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-y"
+            className="w-full rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none focus:ring-2 focus:ring-[#b45309]/15 resize-y"
           />
         </div>
 
@@ -122,7 +122,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="quick-category"
-              className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+              className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
             >
               Category (optional)
             </label>
@@ -130,7 +130,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
               id="quick-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
+              className="h-10 rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-sm text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
             >
               <option value="">Uncategorised</option>
               {categories.map((cat) => (
@@ -144,7 +144,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="quick-status"
-              className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+              className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
             >
               Status (optional)
             </label>
@@ -152,7 +152,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
               id="quick-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as IdeaStatus | '')}
-              className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
+              className="h-10 rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-sm text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
             >
               <option value="">No status</option>
               {IDEA_STATUSES.filter((s) => s !== 'Archived').map((s) => (
@@ -165,14 +165,14 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+          <p className="rounded-lg bg-[#dc2626]/10 px-3 py-2 text-xs text-[#dc2626] dark:text-[#e5484d]">
             {error}
           </p>
         )}
 
         <div className="flex items-center justify-between pt-2">
-          <span className="text-[11px] text-zinc-400 hidden sm:inline">
-            Tip: Press <kbd className="rounded border border-zinc-300 dark:border-zinc-700 px-1 py-0.5 font-mono text-[10px]">Ctrl/⌘ + Enter</kbd> to save
+          <span className="text-[11px] text-[#7b7266] dark:text-[#8a847a] hidden sm:inline">
+            <kbd className="rounded border border-[rgba(31,27,22,0.15)] dark:border-[rgba(239,233,222,0.15)] px-1.5 py-0.5 font-mono-meta text-[10px]">Ctrl/⌘ + Enter</kbd> to save
           </span>
           <div className="flex items-center gap-2 ml-auto">
             <Button type="button" variant="ghost" onClick={handleClose}>

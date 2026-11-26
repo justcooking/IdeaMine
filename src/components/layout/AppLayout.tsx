@@ -26,7 +26,7 @@ import { QuickCaptureModal } from '../../features/ideas/QuickCaptureModal';
 interface NavItem {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
 const mainNav: NavItem[] = [
@@ -81,101 +81,105 @@ export function AppLayout() {
   };
 
   const renderSection = (title: string | null, items: NavItem[]) => (
-    <div className="space-y-0.5">
+    <div>
       {title && (
-        <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+        <p className="px-3 pt-6 pb-2 text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
           {title}
         </p>
       )}
-      {items.map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          onClick={() => setMobileOpen(false)}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-50'
-                : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100'
-            )
-          }
-        >
-          <Icon className="h-4 w-4 shrink-0" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
+      <div className="space-y-0.5">
+        {items.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
+                isActive
+                  ? 'bg-[#efe9df] text-[#1f1b16] font-medium dark:bg-[#262421] dark:text-[#efe9de]'
+                  : 'text-[#5e554a] font-normal hover:bg-[#efe9df]/55 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421]/60 dark:hover:text-[#efe9de]'
+              )
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </div>
     </div>
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 px-3 py-4">
+    <div className="flex h-full flex-col justify-between bg-[#fdfbf7] dark:bg-[#12110f] border-r border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] px-3 py-4">
       <div>
         <div className="flex items-center justify-between px-2 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Gem className="h-4 w-4" />
-            </div>
-            <span className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            <Gem className="h-[18px] w-[18px] text-[#b45309] dark:text-[#d97706]" strokeWidth={1.6} />
+            <span className="font-editorial text-lg font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
               IdeaMine
             </span>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 lg:hidden"
+            className="rounded-lg p-1.5 text-[#7b7266] hover:bg-[#efe9df] dark:text-[#8a847a] dark:hover:bg-[#262421] lg:hidden cursor-pointer"
             aria-label="Close navigation"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="mb-4 px-1">
           <Button className="w-full justify-between" onClick={openQuickCapture}>
             <span className="inline-flex items-center gap-2">
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
               <span>New Idea</span>
             </span>
-            <kbd className="hidden sm:inline rounded bg-blue-500/30 px-1.5 py-0.5 font-mono text-[10px]">
+            <kbd className="hidden sm:inline rounded bg-white/15 dark:bg-black/15 px-1.5 py-0.5 font-mono-meta text-[11px] font-normal">
               ⌘K
             </kbd>
           </Button>
         </div>
 
-        <nav className="space-y-2">
+        <nav>
           {renderSection(null, mainNav)}
           {renderSection('Organisation', orgNav)}
           {renderSection('Other', otherNav)}
         </nav>
       </div>
 
-      <div className="border-t border-zinc-200 dark:border-zinc-800 pt-3 space-y-2">
-        <div className="flex items-center justify-between px-2">
+      <div className="border-t border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] pt-3 space-y-1.5">
+        <div className="flex items-center justify-between px-2 py-1">
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+            <p className="truncate text-xs font-medium text-[#1f1b16] dark:text-[#efe9de]">
               {profile?.display_name || user?.email?.split('@')[0] || 'Vault Owner'}
             </p>
-            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="truncate text-[11px] text-[#7b7266] dark:text-[#8a847a]">
               {user?.email}
             </p>
           </div>
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+            className="rounded-lg p-1.5 text-[#7b7266] hover:bg-[#efe9df] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
             aria-label="Toggle theme"
             title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
           >
-            {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {resolvedTheme === 'dark' ? (
+              <Sun className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
         </div>
 
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="h-3.5 w-3.5 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
           <span>Sign out</span>
         </button>
       </div>
@@ -183,9 +187,9 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+    <div className="flex min-h-screen bg-[#f7f4ee] dark:bg-[#161513] text-[#1f1b16] dark:text-[#efe9de]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
+      <aside className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
         {sidebarContent}
       </aside>
 
@@ -193,34 +197,34 @@ export function AppLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1f1b16]/40 dark:bg-black/60 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-50 w-64 max-w-[80vw] h-full">{sidebarContent}</div>
+          <div className="relative z-50 w-[248px] max-w-[80vw] h-full">{sidebarContent}</div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] bg-[#fdfbf7]/90 dark:bg-[#12110f]/90 backdrop-blur-md px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-lg p-2 text-[#5e554a] hover:bg-[#efe9df] dark:text-[#aaa398] dark:hover:bg-[#262421] cursor-pointer"
             aria-label="Open navigation"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
           <div className="flex items-center gap-2">
-            <Gem className="h-4 w-4 text-blue-600" />
-            <span className="font-semibold text-sm">IdeaMine</span>
+            <Gem className="h-4 w-4 text-[#b45309] dark:text-[#d97706]" strokeWidth={1.6} />
+            <span className="font-editorial text-base font-medium">IdeaMine</span>
           </div>
-          <Button size="sm" onClick={openQuickCapture}>
-            <Plus className="h-4 w-4" />
+          <Button size="sm" variant="secondary" onClick={openQuickCapture} aria-label="New Idea">
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
           </Button>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-8 lg:px-10 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-6 py-8 sm:px-8 lg:px-10 max-w-6xl w-full mx-auto">
           <Outlet context={{ openQuickCapture, refreshCounter }} />
         </main>
       </div>

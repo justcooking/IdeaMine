@@ -24,32 +24,37 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
     <Link
       to={`/ideas/${idea.id}`}
       className={cn(
-        'group relative flex rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 transition-all hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-sm',
-        layout === 'grid' ? 'flex-col justify-between gap-4' : 'flex-col sm:flex-row sm:items-center sm:justify-between gap-3'
+        'group relative flex rounded-[14px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-5 transition-[border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[rgba(31,27,22,0.2)] dark:hover:border-[rgba(239,233,222,0.2)]',
+        layout === 'grid'
+          ? 'flex-col justify-between gap-4'
+          : 'flex-col sm:flex-row sm:items-center sm:justify-between gap-3'
       )}
     >
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+          <h3 className="font-editorial text-lg font-medium leading-snug text-[#1f1b16] dark:text-[#efe9de] group-hover:text-[#b45309] dark:group-hover:text-[#d97706] transition-colors duration-150 line-clamp-2">
             {idea.title}
           </h3>
           <button
             type="button"
             onClick={handleFavClick}
             className={cn(
-              'shrink-0 rounded-lg p-1.5 transition-colors cursor-pointer',
+              'shrink-0 rounded-lg p-1.5 transition-colors duration-150 cursor-pointer',
               idea.is_favourite
-                ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30'
-                : 'text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400'
+                ? 'text-[#b45309] dark:text-[#d97706] hover:bg-[#b45309]/10'
+                : 'text-[#7b7266]/50 hover:text-[#5e554a] dark:text-[#8a847a]/50 dark:hover:text-[#aaa398]'
             )}
             aria-label={idea.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
           >
-            <Star className={cn('h-4 w-4', idea.is_favourite && 'fill-current')} />
+            <Star
+              className={cn('h-4 w-4', idea.is_favourite && 'fill-current')}
+              strokeWidth={1.5}
+            />
           </button>
         </div>
 
         {excerpt && (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+          <p className="text-sm text-[#5e554a] dark:text-[#aaa398] line-clamp-2 leading-relaxed">
             {excerpt}
           </p>
         )}
@@ -69,15 +74,17 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
           idea.tags.slice(0, 3).map((tag) => (
             <span
               key={tag.id}
-              className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+              className="rounded-md bg-[#efe9df]/70 dark:bg-[#262421] px-2 py-0.5 text-xs text-[#5e554a] dark:text-[#aaa398]"
             >
               #{tag.name}
             </span>
           ))}
         {idea.tags && idea.tags.length > 3 && (
-          <span className="text-[11px] text-zinc-400">+{idea.tags.length - 3}</span>
+          <span className="font-mono-meta text-[11px] text-[#7b7266] dark:text-[#8a847a]">
+            +{idea.tags.length - 3}
+          </span>
         )}
-        <span className="text-xs text-zinc-400 dark:text-zinc-500 ml-auto sm:ml-1">
+        <span className="font-mono-meta text-[11px] text-[#7b7266] dark:text-[#8a847a] ml-auto sm:ml-1">
           {formatRelativeDate(idea.updated_at)}
         </span>
       </div>

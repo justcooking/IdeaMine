@@ -422,7 +422,7 @@ export function IdeaDetailPage() {
       </div>
 
       {/* Main Idea Card */}
-      <article className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 space-y-6">
+      <article className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 sm:p-8 space-y-6">
         {editing ? (
           <div className="space-y-4">
             <Input
@@ -508,17 +508,17 @@ export function IdeaDetailPage() {
                 {idea.is_archived && <Badge>Archived</Badge>}
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
                 {idea.title}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 dark:text-zinc-500">
+              <div className="flex flex-wrap items-center gap-4 font-mono-meta text-xs text-[#7b7266] dark:text-[#8a847a]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
+                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Created {formatFullDate(idea.created_at)}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" />
+                  <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                   Updated {formatFullDate(idea.updated_at)}
                 </span>
               </div>
@@ -526,11 +526,11 @@ export function IdeaDetailPage() {
 
             <section className="space-y-4">
               {idea.description ? (
-                <div className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-4 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                <div className="rounded-[12px] bg-[#efe9df]/60 dark:bg-[#262421]/70 p-4 text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed whitespace-pre-wrap">
                   {idea.description}
                 </div>
               ) : (
-                <p className="text-sm italic text-zinc-400">No summary added yet.</p>
+                <p className="text-sm text-[#7b7266] dark:text-[#8a847a]">No summary added yet</p>
               )}
 
               <RichTextViewer

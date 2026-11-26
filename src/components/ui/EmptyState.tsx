@@ -10,13 +10,17 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40 px-6 py-14 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
-        <Icon className="h-6 w-6" />
+    <div className="flex flex-col items-center justify-center rounded-[14px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-6 py-16 text-center">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#efe9df] dark:bg-[#262421] text-[#7b7266] dark:text-[#8a847a]">
+        <Icon className="h-5 w-5" strokeWidth={1.5} />
       </div>
-      <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="font-editorial text-lg font-medium text-[#1f1b16] dark:text-[#efe9de]">
+        {title}
+      </h3>
+      <p className="mt-1.5 max-w-sm text-sm text-[#5e554a] dark:text-[#aaa398] leading-relaxed">
+        {description}
+      </p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
