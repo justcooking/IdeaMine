@@ -1,6 +1,6 @@
 # IdeaMine — Personal Idea Vault
 
-A private, distraction-free personal repository to **Capture, Organise, Develop, Connect, and Preserve** ideas across Tech, Islamic, Research, and personal domains.
+A private, distraction-free personal repository to **Capture, Organise, Develop, Connect, and Preserve** ideas across technology, research, business, and personal projects.
 
 > **Never let an interesting idea get lost.**
 
