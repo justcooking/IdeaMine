@@ -65,38 +65,34 @@ export function LandingPage() {
 
       {/* Hero Section with calm FluxLines backdrop */}
       <section className="relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
-          }}
-        >
+        <div className="pointer-events-none absolute inset-0">
           <FluxLines
             colors={
               resolvedTheme === 'dark'
-                ? ['#b4a7ff', '#7c69ef', '#a1a1aa']
+                ? ['#b4a7ff', '#7c69ef', '#d4ccff']
                 : ['#7c69ef', '#525252', '#b4a7ff']
             }
-            speed={0.18}
-            scale={1.85}
-            turbulence={0.42}
-            fluidity={0.32}
-            rimWidth={0.22}
+            speed={0.2}
+            scale={2.2}
+            turbulence={0.45}
+            fluidity={0.28}
+            rimWidth={0.24}
             sharpness={2.2}
-            shimmer={0.6}
-            glow={1.15}
-            lineWidth={0.8}
+            shimmer={0.65}
+            glow={2}
+            lineWidth={1.1}
             flowDirection="down"
-            opacity={resolvedTheme === 'dark' ? 0.42 : 0.24}
+            opacity={resolvedTheme === 'dark' ? 0.72 : 0.55}
             mouseInteraction
-            mouseStrength={0.55}
+            mouseStrength={0.65}
             mouseRadius={0.35}
-            mouseDampening={0.35}
+            mouseDampening={0.3}
             clickSwirl={false}
+            intro={false}
             lightMode={resolvedTheme === 'light'}
             transparent
           />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#ededec] dark:from-[#0e0e10] to-transparent" />
         </div>
 
         <div className="relative z-10 mx-auto max-w-5xl px-6 pt-16 pb-20">
