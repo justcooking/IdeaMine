@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, LayoutGrid, Lightbulb, List, Plus, Star, X } from 'lucide-react';
+import {
+  Archive,
+  Compass,
+  LayoutGrid,
+  Lightbulb,
+  List,
+  Plus,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../app/providers';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import { listIdeas, updateIdea, type IdeaListScope } from '../../services/ideas.service';
+import { updateIdea, type IdeaListScope } from '../../services/ideas.service';
 import { listCategories, listTags } from '../../services/organisation.service';
+import { searchIdeas, type IdeaSortOption } from '../../services/search.service';
 import { IDEA_STATUSES, type Category, type Idea, type IdeaStatus, type Tag } from '../../types/domain';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IdeaCard } from './IdeaCard';
+import { AiRecallModal } from '../search/AiRecallModal';
 
 interface IdeasListPageProps {
   scope: IdeaListScope;
@@ -21,6 +33,8 @@ interface LayoutOutletContext {
   refreshCounter: number;
 }
 
+const PAGE_SIZE = 24;
+
 export function IdeasListPage({ scope, title, description }: IdeasListPageProps) {
   const { openQuickCapture, refreshCounter } = useOutletContext<LayoutOutletContext>();
   const { showToast } = useToast();
@@ -29,47 +43,84 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
   const categoryId = searchParams.get('category') || '';
   const tagId = searchParams.get('tag') || '';
   const status = (searchParams.get('status') as IdeaStatus | null) || '';
+  const sortBy = (searchParams.get('sort') as IdeaSortOption | null) || 'updated_desc';
+
+  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
+  const [debouncedQuery, setDebouncedQuery] = useState(searchParams.get('q') || '');
 
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [recallOpen, setRecallOpen] = useState(false);
+
   const [layout, setLayout] = useState<'grid' | 'list'>(() => {
     const saved = localStorage.getItem('ideamine-layout');
     return saved === 'list' ? 'list' : 'grid';
   });
 
-  const loadIdeas = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const [fetchedIdeas, fetchedCategories, fetchedTags] = await Promise.all([
-        listIdeas(scope, {
-          categoryId: categoryId || undefined,
-          tagId: tagId || undefined,
-          status: status || undefined,
-        }),
-        listCategories(),
-        listTags(),
-      ]);
-      setIdeas(fetchedIdeas);
-      setCategories(fetchedCategories);
-      setTags(fetchedTags);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load ideas.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [scope, categoryId, tagId, status, showToast]);
+  // Debounce search input (280ms)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchInput);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  const loadIdeas = useCallback(
+    async (targetPage = 0, append = false) => {
+      if (!isSupabaseConfigured) {
+        setLoading(false);
+        return;
+      }
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
+
+      try {
+        const [searchRes, fetchedCategories, fetchedTags] = await Promise.all([
+          searchIdeas({
+            query: debouncedQuery,
+            scope,
+            categoryId: categoryId || undefined,
+            tagId: tagId || undefined,
+            status: status || undefined,
+            sortBy,
+            page: targetPage,
+            pageSize: PAGE_SIZE,
+          }),
+          append ? Promise.resolve(categories) : listCategories(),
+          append ? Promise.resolve(tags) : listTags(),
+        ]);
+
+        setIdeas((prev) => (append ? [...prev, ...searchRes.ideas] : searchRes.ideas));
+        setHasMore(searchRes.hasMore);
+        setPage(targetPage);
+        if (!append) {
+          setCategories(fetchedCategories);
+          setTags(fetchedTags);
+        }
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Failed to load ideas.', 'error');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scope, debouncedQuery, categoryId, tagId, status, sortBy, showToast]
+  );
 
   useEffect(() => {
-    loadIdeas();
+    loadIdeas(0, false);
   }, [loadIdeas, refreshCounter]);
 
-  const setFilter = (key: 'category' | 'tag' | 'status', value: string) => {
+  const setFilter = (key: 'category' | 'tag' | 'status' | 'sort', value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value) {
       next.set(key, value);
@@ -80,10 +131,12 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
   };
 
   const clearFilters = () => {
+    setSearchInput('');
+    setDebouncedQuery('');
     setSearchParams({});
   };
 
-  const hasFilters = Boolean(categoryId || tagId || status);
+  const hasFilters = Boolean(categoryId || tagId || status || debouncedQuery.trim());
 
   const handleLayoutChange = (next: 'grid' | 'list') => {
     setLayout(next);
@@ -102,15 +155,15 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
       await updateIdea(idea.id, { is_favourite: nextValue });
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update favourite.', 'error');
-      loadIdeas();
+      loadIdeas(0, false);
     }
   };
 
   const emptyMeta = hasFilters
     ? {
-        icon: Lightbulb,
+        icon: Search,
         title: 'No matching ideas',
-        text: 'Try clearing or adjusting your active filters',
+        text: 'Try a different keyword, clear your filters, or use Memory Recall',
       }
     : scope === 'favourites'
     ? {
@@ -177,8 +230,29 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         </div>
       </div>
 
-      {/* Filter Bar */}
-      {(categories.length > 0 || tags.length > 0) && (
+      {/* Search, Recall, Sort & Filters */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7b7266] dark:text-[#8a847a]"
+              strokeWidth={1.5}
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search"
+              aria-label="Search ideas"
+              className="h-10 w-full rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] pl-9 pr-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
+            />
+          </div>
+          <Button variant="secondary" className="h-10 shrink-0" onClick={() => setRecallOpen(true)}>
+            <Compass className="h-4 w-4" strokeWidth={1.5} />
+            <span>Memory Recall</span>
+          </Button>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={categoryId}
@@ -222,6 +296,18 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             ))}
           </select>
 
+          <select
+            value={sortBy}
+            onChange={(e) => setFilter('sort', e.target.value)}
+            aria-label="Sort ideas"
+            className="h-9 rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none ml-auto"
+          >
+            <option value="updated_desc">Recently updated</option>
+            <option value="created_desc">Recently created</option>
+            <option value="created_asc">Oldest first</option>
+            <option value="title_asc">Alphabetical</option>
+          </select>
+
           {hasFilters && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -229,7 +315,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             </Button>
           )}
         </div>
-      )}
+      </div>
 
       {loading ? (
         <div
@@ -265,23 +351,39 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           }
         />
       ) : (
-        <div
-          className={
-            layout === 'grid'
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
-              : 'flex flex-col gap-3'
-          }
-        >
-          {ideas.map((idea) => (
-            <IdeaCard
-              key={idea.id}
-              idea={idea}
-              layout={layout}
-              onToggleFavourite={handleToggleFavourite}
-            />
-          ))}
-        </div>
+        <>
+          <div
+            className={
+              layout === 'grid'
+                ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
+                : 'flex flex-col gap-3'
+            }
+          >
+            {ideas.map((idea) => (
+              <IdeaCard
+                key={idea.id}
+                idea={idea}
+                layout={layout}
+                onToggleFavourite={handleToggleFavourite}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <Button
+                variant="secondary"
+                loading={loadingMore}
+                onClick={() => loadIdeas(page + 1, true)}
+              >
+                Load more
+              </Button>
+            </div>
+          )}
+        </>
       )}
+
+      <AiRecallModal open={recallOpen} onClose={() => setRecallOpen(false)} />
     </div>
   );
 }
