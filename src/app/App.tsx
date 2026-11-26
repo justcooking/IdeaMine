@@ -5,7 +5,10 @@ import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
 import { IdeasListPage } from '../features/ideas/IdeasListPage';
 import { IdeaDetailPage } from '../features/ideas/IdeaDetailPage';
-import { IdeasPlaceholderPage } from '../features/ideas/IdeasPlaceholderPage';
+import { CollectionsPage } from '../features/organisation/CollectionsPage';
+import { CollectionDetailPage } from '../features/organisation/CollectionDetailPage';
+import { CategoriesPage } from '../features/organisation/CategoriesPage';
+import { TagsPage } from '../features/organisation/TagsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 
 export function App() {
@@ -61,33 +64,10 @@ export function App() {
                       />
                     }
                   />
-                  <Route
-                    path="/collections"
-                    element={
-                      <IdeasPlaceholderPage
-                        title="Collections"
-                        description="Group related ideas around broader ecosystems and themes (Phase 3)."
-                      />
-                    }
-                  />
-                  <Route
-                    path="/categories"
-                    element={
-                      <IdeasPlaceholderPage
-                        title="Categories"
-                        description="Organise ideas across Tech, Islamic, Research, and custom domains (Phase 3)."
-                      />
-                    }
-                  />
-                  <Route
-                    path="/tags"
-                    element={
-                      <IdeasPlaceholderPage
-                        title="Tags"
-                        description="Cross-cutting labels across all your ideas (Phase 3)."
-                      />
-                    }
-                  />
+                  <Route path="/collections" element={<CollectionsPage />} />
+                  <Route path="/collections/:id" element={<CollectionDetailPage />} />
+                  <Route path="/categories" element={<CategoriesPage />} />
+                  <Route path="/tags" element={<TagsPage />} />
                   <Route
                     path="/archived"
                     element={

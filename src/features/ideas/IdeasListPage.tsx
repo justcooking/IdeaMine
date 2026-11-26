@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, LayoutGrid, Lightbulb, List, Plus, Star } from 'lucide-react';
-import { useOutletContext } from 'react-router-dom';
+import { Archive, LayoutGrid, Lightbulb, List, Plus, Star, X } from 'lucide-react';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../app/providers';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { listIdeas, updateIdea, type IdeaListScope } from '../../services/ideas.service';
-import type { Idea } from '../../types/domain';
+import { listCategories, listTags } from '../../services/organisation.service';
+import { IDEA_STATUSES, type Category, type Idea, type IdeaStatus, type Tag } from '../../types/domain';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IdeaCard } from './IdeaCard';
@@ -23,8 +24,15 @@ interface LayoutOutletContext {
 export function IdeasListPage({ scope, title, description }: IdeasListPageProps) {
   const { openQuickCapture, refreshCounter } = useOutletContext<LayoutOutletContext>();
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const categoryId = searchParams.get('category') || '';
+  const tagId = searchParams.get('tag') || '';
+  const status = (searchParams.get('status') as IdeaStatus | null) || '';
 
   const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
   const [layout, setLayout] = useState<'grid' | 'list'>(() => {
     const saved = localStorage.getItem('ideamine-layout');
@@ -38,18 +46,44 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     }
     setLoading(true);
     try {
-      const data = await listIdeas(scope);
-      setIdeas(data);
+      const [fetchedIdeas, fetchedCategories, fetchedTags] = await Promise.all([
+        listIdeas(scope, {
+          categoryId: categoryId || undefined,
+          tagId: tagId || undefined,
+          status: status || undefined,
+        }),
+        listCategories(),
+        listTags(),
+      ]);
+      setIdeas(fetchedIdeas);
+      setCategories(fetchedCategories);
+      setTags(fetchedTags);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load ideas.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [scope, showToast]);
+  }, [scope, categoryId, tagId, status, showToast]);
 
   useEffect(() => {
     loadIdeas();
   }, [loadIdeas, refreshCounter]);
+
+  const setFilter = (key: 'category' | 'tag' | 'status', value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    setSearchParams(next);
+  };
+
+  const clearFilters = () => {
+    setSearchParams({});
+  };
+
+  const hasFilters = Boolean(categoryId || tagId || status);
 
   const handleLayoutChange = (next: 'grid' | 'list') => {
     setLayout(next);
@@ -72,24 +106,29 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     }
   };
 
-  const emptyMeta =
-    scope === 'favourites'
-      ? {
-          icon: Star,
-          title: 'No favourite ideas yet',
-          text: 'Star important ideas to keep them within easy reach here.',
-        }
-      : scope === 'archived'
-      ? {
-          icon: Archive,
-          title: 'No archived ideas',
-          text: 'Ideas you archive stay searchable and recoverable anytime.',
-        }
-      : {
-          icon: Lightbulb,
-          title: 'No ideas captured yet',
-          text: 'Never let an interesting idea get lost. Capture your first spark in seconds.',
-        };
+  const emptyMeta = hasFilters
+    ? {
+        icon: Lightbulb,
+        title: 'No matching ideas',
+        text: 'Try clearing or adjusting your active filters.',
+      }
+    : scope === 'favourites'
+    ? {
+        icon: Star,
+        title: 'No favourite ideas yet',
+        text: 'Star important ideas to keep them within easy reach here.',
+      }
+    : scope === 'archived'
+    ? {
+        icon: Archive,
+        title: 'No archived ideas',
+        text: 'Ideas you archive stay searchable and recoverable anytime.',
+      }
+    : {
+        icon: Lightbulb,
+        title: 'No ideas captured yet',
+        text: 'Never let an interesting idea get lost. Capture your first spark in seconds.',
+      };
 
   return (
     <div className="space-y-6">
@@ -134,6 +173,60 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         </div>
       </div>
 
+      {/* Filter Bar */}
+      {(categories.length > 0 || tags.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={categoryId}
+            onChange={(e) => setFilter('category', e.target.value)}
+            aria-label="Filter by category"
+            className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-medium text-zinc-700 dark:text-zinc-200 focus:border-blue-500 focus:outline-none"
+          >
+            <option value="">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={tagId}
+            onChange={(e) => setFilter('tag', e.target.value)}
+            aria-label="Filter by tag"
+            className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-medium text-zinc-700 dark:text-zinc-200 focus:border-blue-500 focus:outline-none"
+          >
+            <option value="">All Tags</option>
+            {tags.map((t) => (
+              <option key={t.id} value={t.id}>
+                #{t.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={status}
+            onChange={(e) => setFilter('status', e.target.value)}
+            aria-label="Filter by status"
+            className="h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-medium text-zinc-700 dark:text-zinc-200 focus:border-blue-500 focus:outline-none"
+          >
+            <option value="">All Statuses</option>
+            {IDEA_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              <X className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </Button>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <div
           className={
@@ -155,7 +248,11 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           title={emptyMeta.title}
           description={emptyMeta.text}
           action={
-            scope !== 'archived' ? (
+            hasFilters ? (
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            ) : scope !== 'archived' ? (
               <Button onClick={openQuickCapture}>
                 <Plus className="h-4 w-4" />
                 <span>Capture an Idea</span>

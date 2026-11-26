@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { Category, Idea, IdeaStatus } from '../types/domain';
+import type { Category, Collection, Idea, IdeaStatus, Tag } from '../types/domain';
 
 export type IdeaListScope =
   | 'all'
@@ -7,6 +7,12 @@ export type IdeaListScope =
   | 'recent-updated'
   | 'favourites'
   | 'archived';
+
+export interface IdeaListFilters {
+  categoryId?: string;
+  tagId?: string;
+  status?: IdeaStatus;
+}
 
 export interface CreateIdeaInput {
   title: string;
@@ -28,7 +34,24 @@ export interface UpdateIdeaInput {
   deleted_at?: string | null;
 }
 
-const IDEA_SELECT = '*, category:categories(*)';
+const IDEA_SELECT =
+  '*, category:categories(*), idea_tags(tag:tags(*)), collection_ideas(collection:collections(*))';
+
+interface RawIdeaRow extends Omit<Idea, 'tags' | 'collections'> {
+  idea_tags?: Array<{ tag: Tag | null }>;
+  collection_ideas?: Array<{ collection: Collection | null }>;
+}
+
+function normalizeIdea(row: RawIdeaRow): Idea {
+  const { idea_tags, collection_ideas, ...rest } = row;
+  return {
+    ...rest,
+    tags: (idea_tags ?? []).map((t) => t.tag).filter((t): t is Tag => Boolean(t)),
+    collections: (collection_ideas ?? [])
+      .map((c) => c.collection)
+      .filter((c): c is Collection => Boolean(c)),
+  };
+}
 
 export async function listCategories(): Promise<Category[]> {
   const { data, error } = await supabase
@@ -41,7 +64,10 @@ export async function listCategories(): Promise<Category[]> {
   return (data ?? []) as Category[];
 }
 
-export async function listIdeas(scope: IdeaListScope = 'all'): Promise<Idea[]> {
+export async function listIdeas(
+  scope: IdeaListScope = 'all',
+  filters: IdeaListFilters = {}
+): Promise<Idea[]> {
   let query = supabase
     .from('ideas')
     .select(IDEA_SELECT)
@@ -57,6 +83,14 @@ export async function listIdeas(scope: IdeaListScope = 'all'): Promise<Idea[]> {
     query = query.eq('is_favourite', true);
   }
 
+  if (filters.categoryId) {
+    query = query.eq('category_id', filters.categoryId);
+  }
+
+  if (filters.status) {
+    query = query.eq('status', filters.status);
+  }
+
   if (scope === 'recent-added') {
     query = query.order('created_at', { ascending: false }).limit(50);
   } else {
@@ -65,7 +99,14 @@ export async function listIdeas(scope: IdeaListScope = 'all'): Promise<Idea[]> {
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []) as Idea[];
+
+  let ideas = ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
+
+  if (filters.tagId) {
+    ideas = ideas.filter((idea) => idea.tags?.some((t) => t.id === filters.tagId));
+  }
+
+  return ideas;
 }
 
 export async function getIdeaById(id: string): Promise<Idea | null> {
@@ -76,7 +117,7 @@ export async function getIdeaById(id: string): Promise<Idea | null> {
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  return data as Idea | null;
+  return data ? normalizeIdea(data as RawIdeaRow) : null;
 }
 
 export async function createIdea(userId: string, input: CreateIdeaInput): Promise<Idea> {
@@ -95,7 +136,7 @@ export async function createIdea(userId: string, input: CreateIdeaInput): Promis
     .single();
 
   if (error) throw new Error(error.message);
-  return data as Idea;
+  return normalizeIdea(data as RawIdeaRow);
 }
 
 export async function updateIdea(id: string, input: UpdateIdeaInput): Promise<Idea> {
@@ -117,7 +158,7 @@ export async function updateIdea(id: string, input: UpdateIdeaInput): Promise<Id
     .single();
 
   if (error) throw new Error(error.message);
-  return data as Idea;
+  return normalizeIdea(data as RawIdeaRow);
 }
 
 export async function softDeleteIdea(id: string): Promise<void> {

@@ -57,7 +57,7 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
 
       <div
         className={cn(
-          'flex flex-wrap items-center gap-2',
+          'flex flex-wrap items-center gap-1.5',
           layout === 'grid' ? 'pt-1' : 'sm:shrink-0 sm:justify-end'
         )}
       >
@@ -65,6 +65,18 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
           <Badge colorDot={idea.category.color}>{idea.category.name}</Badge>
         )}
         {idea.status && <StatusBadge status={idea.status} />}
+        {idea.tags &&
+          idea.tags.slice(0, 3).map((tag) => (
+            <span
+              key={tag.id}
+              className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-400"
+            >
+              #{tag.name}
+            </span>
+          ))}
+        {idea.tags && idea.tags.length > 3 && (
+          <span className="text-[11px] text-zinc-400">+{idea.tags.length - 3}</span>
+        )}
         <span className="text-xs text-zinc-400 dark:text-zinc-500 ml-auto sm:ml-1">
           {formatRelativeDate(idea.updated_at)}
         </span>
