@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
+import { Download, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import { useAuth, useTheme, useToast } from '../../app/providers';
 import { supabase } from '../../lib/supabase';
 import { exportFullVault } from '../../services/export.service';
+import { importVaultFile } from '../../services/import.service';
 import { cn } from '../../lib/utils';
 import type { ThemePreference } from '../../types/domain';
 import { Button } from '../../components/ui/Button';
@@ -19,6 +20,8 @@ export function SettingsPage() {
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [exporting, setExporting] = useState<'json' | 'markdown' | null>(null);
+  const [importing, setImporting] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -64,6 +67,25 @@ export function SettingsPage() {
       showToast(err instanceof Error ? err.message : 'Export failed.', 'error');
     } finally {
       setExporting(null);
+    }
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user) return;
+
+    setImporting(true);
+    try {
+      const res = await importVaultFile(user.id, file);
+      showToast(
+        `Imported ${res.ideas} ${res.ideas === 1 ? 'idea' : 'ideas'}, ${res.collections} collections, ${res.entries} entries, and ${res.relationships} links.`,
+        'success'
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Import failed.', 'error');
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -153,13 +175,14 @@ export function SettingsPage() {
         </form>
       </section>
 
-      {/* Data Ownership & Export */}
+      {/* Data Ownership: Export & Import */}
       <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-medium">Data Ownership & Export</h2>
+          <h2 className="text-sm font-medium">Data Ownership: Export &amp; Import</h2>
           <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
-            Download your entire IdeaMine vault—including ideas, categories, tags, collections,
-            development logs, decisions, references, and relationships.
+            Export your entire IdeaMine vault or import an IdeaMine JSON backup (or Markdown note)
+            to seamlessly restore categories, tags, collections, ideas, logs, decisions, references,
+            and relationships.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -169,7 +192,7 @@ export function SettingsPage() {
             onClick={() => handleExport('json')}
           >
             <Download className="h-4 w-4" strokeWidth={1.5} />
-            <span>Export Full Vault (JSON)</span>
+            <span>Export Vault (JSON)</span>
           </Button>
           <Button
             variant="secondary"
@@ -177,7 +200,22 @@ export function SettingsPage() {
             onClick={() => handleExport('markdown')}
           >
             <Download className="h-4 w-4" strokeWidth={1.5} />
-            <span>Export Full Vault (Markdown)</span>
+            <span>Export Vault (Markdown)</span>
+          </Button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,.md,.markdown,application/json,text/markdown"
+            className="hidden"
+            onChange={handleImportFile}
+          />
+          <Button
+            variant="primary"
+            loading={importing}
+            onClick={() => importInputRef.current?.click()}
+          >
+            <Upload className="h-4 w-4" strokeWidth={1.5} />
+            <span>Import Backup (JSON / MD)</span>
           </Button>
         </div>
       </section>
