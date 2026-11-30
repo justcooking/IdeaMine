@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Monitor, Moon, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { Download, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
 import { useAuth, useTheme, useToast } from '../../app/providers';
 import { supabase } from '../../lib/supabase';
 import { exportFullVault } from '../../services/export.service';
-import { seedSampleVault } from '../../services/seed.service';
 import { cn } from '../../lib/utils';
 import type { ThemePreference } from '../../types/domain';
 import { Button } from '../../components/ui/Button';
@@ -20,7 +19,6 @@ export function SettingsPage() {
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [exporting, setExporting] = useState<'json' | 'markdown' | null>(null);
-  const [seeding, setSeeding] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -66,22 +64,6 @@ export function SettingsPage() {
       showToast(err instanceof Error ? err.message : 'Export failed.', 'error');
     } finally {
       setExporting(null);
-    }
-  };
-
-  const handleSeedVault = async () => {
-    if (!user) return;
-    setSeeding(true);
-    try {
-      const { createdIdeas } = await seedSampleVault(user.id);
-      showToast(
-        `Added ${createdIdeas} sample ideas, collections, tags, logs, and graph links.`,
-        'success'
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to load sample data.', 'error');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -198,21 +180,6 @@ export function SettingsPage() {
             <span>Export Full Vault (Markdown)</span>
           </Button>
         </div>
-      </section>
-
-      {/* Sample Data */}
-      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
-        <div>
-          <h2 className="text-sm font-medium">Sample Vault Data</h2>
-          <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
-            Populate your vault with 8 realistic ideas, collections, tags, development logs,
-            decisions, references, and connected graph links to explore every feature right away.
-          </p>
-        </div>
-        <Button variant="secondary" loading={seeding} onClick={handleSeedVault}>
-          <Sparkles className="h-4 w-4" strokeWidth={1.5} />
-          <span>Load Sample Vault</span>
-        </Button>
       </section>
 
       {/* Danger Zone */}
