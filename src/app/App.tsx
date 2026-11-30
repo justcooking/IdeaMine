@@ -36,6 +36,12 @@ const RelationshipGraphPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const RediscoverPage = lazy(() =>
+  import('../features/ideas/RediscoverPage').then((m) => ({ default: m.RediscoverPage }))
+);
+const TrashPage = lazy(() =>
+  import('../features/ideas/TrashPage').then((m) => ({ default: m.TrashPage }))
+);
 
 function RouteFallback() {
   return (
@@ -104,6 +110,7 @@ export function App() {
                     <Route path="/categories" element={<CategoriesPage />} />
                     <Route path="/tags" element={<TagsPage />} />
                     <Route path="/graph" element={<RelationshipGraphPage />} />
+                    <Route path="/rediscover" element={<RediscoverPage />} />
                     <Route
                       path="/archived"
                       element={
@@ -114,6 +121,7 @@ export function App() {
                         />
                       }
                     />
+                    <Route path="/trash" element={<TrashPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>

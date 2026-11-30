@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Archive,
   Clock,
+  Compass,
   FolderKanban,
   Gem,
   GitFork,
@@ -17,6 +18,7 @@ import {
   Star,
   Sun,
   Tag,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useAuth, useTheme } from '../../app/providers';
@@ -35,6 +37,7 @@ const mainNav: NavItem[] = [
   { to: '/recent-added', label: 'Recently Added', icon: Sparkles },
   { to: '/recent-updated', label: 'Recently Updated', icon: Clock },
   { to: '/favourites', label: 'Favourites', icon: Star },
+  { to: '/rediscover', label: 'Rediscover', icon: Compass },
 ];
 
 const orgNav: NavItem[] = [
@@ -46,6 +49,7 @@ const orgNav: NavItem[] = [
 
 const otherNav: NavItem[] = [
   { to: '/archived', label: 'Archived', icon: Archive },
+  { to: '/trash', label: 'Trash', icon: Trash2 },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 

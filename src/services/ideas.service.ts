@@ -176,3 +176,46 @@ export async function permanentlyDeleteIdea(id: string): Promise<void> {
   const { error } = await supabase.from('ideas').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+
+export async function listTrashIdeas(): Promise<Idea[]> {
+  const { data, error } = await supabase
+    .from('ideas')
+    .select(IDEA_SELECT)
+    .not('deleted_at', 'is', null)
+    .order('deleted_at', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
+}
+
+export async function restoreFromTrash(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('ideas')
+    .update({ deleted_at: null })
+    .eq('id', id);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function emptyTrash(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from('ideas')
+    .delete()
+    .eq('user_id', userId)
+    .not('deleted_at', 'is', null);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function listRediscoverIdeas(limit = 12): Promise<Idea[]> {
+  const { data, error } = await supabase
+    .from('ideas')
+    .select(IDEA_SELECT)
+    .is('deleted_at', null)
+    .eq('is_archived', false)
+    .order('updated_at', { ascending: true })
+    .limit(limit);
+
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
+}

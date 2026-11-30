@@ -87,6 +87,16 @@ export function IdeaDetailPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
+  const [pendingDraft, setPendingDraft] = useState<{
+    title: string;
+    description: string;
+    contentJson: Record<string, unknown> | null;
+    contentText: string;
+    categoryId: string;
+    status: IdeaStatus | '';
+    savedAt: string;
+  } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -145,7 +155,28 @@ export function IdeaDetailPage() {
       setDecisions(fetchedDecisions);
       setAttachments(fetchedAttachments);
       setRelated(fetchedRelated);
-      if (fetchedIdea) syncForm(fetchedIdea);
+      if (fetchedIdea) {
+        syncForm(fetchedIdea);
+        try {
+          const rawDraft = localStorage.getItem(`ideamine-draft-${fetchedIdea.id}`);
+          if (rawDraft) {
+            const parsed = JSON.parse(rawDraft);
+            if (
+              parsed &&
+              typeof parsed.title === 'string' &&
+              (parsed.title !== fetchedIdea.title ||
+                (parsed.description ?? '') !== (fetchedIdea.description ?? '') ||
+                (parsed.contentText ?? '') !== (fetchedIdea.content_text ?? ''))
+            ) {
+              setPendingDraft(parsed);
+            } else {
+              localStorage.removeItem(`ideamine-draft-${fetchedIdea.id}`);
+            }
+          }
+        } catch {
+          // Ignore malformed local draft
+        }
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load idea.', 'error');
     } finally {
@@ -175,6 +206,51 @@ export function IdeaDetailPage() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [isDirty]);
 
+  // Silent auto-save + localStorage crash/offline draft backup
+  useEffect(() => {
+    if (!editing || !idea || !isDirty) return;
+    const draftKey = `ideamine-draft-${idea.id}`;
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          title,
+          description,
+          contentJson,
+          contentText,
+          categoryId,
+          status,
+          savedAt: new Date().toISOString(),
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+
+    if (!title.trim()) return;
+
+    const timer = window.setTimeout(async () => {
+      setAutoSaveState('saving');
+      try {
+        const updated = await updateIdea(idea.id, {
+          title,
+          description: description || null,
+          content_json: contentJson,
+          content_text: contentText || null,
+          category_id: categoryId || null,
+          status: status || null,
+        });
+        setIdea(updated);
+        localStorage.removeItem(draftKey);
+        setAutoSaveState('saved');
+      } catch {
+        setAutoSaveState('offline');
+      }
+    }, 1400);
+
+    return () => window.clearTimeout(timer);
+  }, [editing, idea, isDirty, title, description, contentJson, contentText, categoryId, status]);
+
   const handleSave = async () => {
     if (!idea) return;
     if (!title.trim()) {
@@ -192,9 +268,11 @@ export function IdeaDetailPage() {
         category_id: categoryId || null,
         status: status || null,
       });
+      localStorage.removeItem(`ideamine-draft-${idea.id}`);
       setIdea(updated);
       syncForm(updated);
       setEditing(false);
+      setAutoSaveState('idle');
       showToast('Idea saved.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save changes.', 'error');
@@ -388,16 +466,25 @@ export function IdeaDetailPage() {
             </Button>
           ) : (
             <>
+              {autoSaveState !== 'idle' && (
+                <span className="font-mono-meta text-[11px] text-[#737373] dark:text-[#a1a1aa] px-1">
+                  {autoSaveState === 'saving' && 'Saving...'}
+                  {autoSaveState === 'saved' && 'Saved'}
+                  {autoSaveState === 'offline' && 'Draft saved locally'}
+                </span>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  localStorage.removeItem(`ideamine-draft-${idea.id}`);
                   syncForm(idea);
                   setEditing(false);
+                  setAutoSaveState('idle');
                 }}
               >
                 <X className="h-3.5 w-3.5" />
-                <span>Cancel</span>
+                <span>Done</span>
               </Button>
               <Button size="sm" loading={saving} onClick={handleSave}>
                 <Save className="h-3.5 w-3.5" />
@@ -459,6 +546,45 @@ export function IdeaDetailPage() {
           </Button>
         </div>
       </div>
+
+      {/* Local Draft Recovery Banner */}
+      {pendingDraft && !editing && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[14px] border border-[#7c69ef]/30 bg-[#b4a7ff]/15 px-4 py-3 text-xs">
+          <p className="text-[#141414] dark:text-[#f4f4f2]">
+            An unsaved local draft from{' '}
+            <span className="font-mono-meta">{formatFullDate(pendingDraft.savedAt)}</span> was
+            found on this device.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                localStorage.removeItem(`ideamine-draft-${idea.id}`);
+                setPendingDraft(null);
+              }}
+            >
+              Discard
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setTitle(pendingDraft.title);
+                setDescription(pendingDraft.description);
+                setContentJson(pendingDraft.contentJson);
+                setContentText(pendingDraft.contentText);
+                setCategoryId(pendingDraft.categoryId);
+                setStatus(pendingDraft.status);
+                setPendingDraft(null);
+                setEditing(true);
+              }}
+            >
+              Restore Draft
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Main Idea Card */}
       <article className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 sm:p-8 space-y-6">
