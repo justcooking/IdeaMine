@@ -99,11 +99,11 @@ export function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-editorial text-4xl sm:text-5xl leading-[1.08] font-normal tracking-tight text-[#141414] dark:text-[#f4f4f2]">
-              Never let an interesting idea get lost
+              Save every good idea before it slips away
             </h1>
             <p className="text-base text-[#525252] dark:text-[#a1a1aa] max-w-md leading-relaxed">
-              A private, distraction-free vault to capture, organise, evolve, and connect your
-              thoughts over months and years.
+              A quiet, private space to jot down thoughts, save inspirations, and build on them
+              over time—without messy folders or complicated checklists.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -123,7 +123,7 @@ export function LandingPage() {
             </div>
 
             <p className="font-mono-meta text-xs text-[#737373] dark:text-[#71717a]">
-              Private by default · Row-level isolated · JSON &amp; Markdown export
+              Private by default · Easy to use · Download your notes anytime
             </p>
           </div>
 
@@ -133,7 +133,7 @@ export function LandingPage() {
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2">
                   <Gem className="h-4 w-4 text-[#b4a7ff]" strokeWidth={1.6} />
-                  <span className="text-xs font-medium text-zinc-300">Quick Capture</span>
+                  <span className="text-xs font-medium text-zinc-300">Quick Note</span>
                 </div>
                 <kbd className="rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono-meta text-[11px] text-zinc-400">
                   ⌘K
@@ -143,21 +143,21 @@ export function LandingPage() {
               <div className="space-y-3">
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4">
                   <p className="font-editorial text-lg font-medium text-white">
-                    Local-first spaced repetition audio engine
+                    Family recipe book &amp; stories
                   </p>
                   <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">
-                    Store short audio clips offline, review at adaptive intervals, and link
-                    related notes without internet dependency.
+                    Collect handwritten family recipes, attach photos, and add little stories behind
+                    each dish whenever they come to mind.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <span className="rounded-full bg-[#b4a7ff]/20 px-2.5 py-0.5 text-[11px] text-[#c5bbff]">
                       Exploring
                     </span>
                     <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-300">
-                      #audio
+                      #family
                     </span>
                     <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-300">
-                      #local-first
+                      #recipes
                     </span>
                   </div>
                 </div>
@@ -165,10 +165,10 @@ export function LandingPage() {
                 <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#1c1c20] px-4 py-3">
                   <div className="flex items-center gap-2.5 text-xs text-zinc-400">
                     <Search className="h-3.5 w-3.5 text-[#b4a7ff]" strokeWidth={1.5} />
-                    <span>Recall: &ldquo;that audio app I wrote months ago...&rdquo;</span>
+                    <span>&ldquo;that recipe book idea I wrote down...&rdquo;</span>
                   </div>
                   <span className="rounded-full bg-[#b4a7ff] px-2.5 py-0.5 text-[11px] font-medium text-[#141414]">
-                    1 match
+                    Found it
                   </span>
                 </div>
               </div>
@@ -182,14 +182,14 @@ export function LandingPage() {
       <section id="features" className="mx-auto max-w-5xl px-6 py-16 space-y-10">
         <div className="text-center max-w-xl mx-auto space-y-3">
           <span className="inline-block rounded-full bg-[#b4a7ff]/35 dark:bg-[#b4a7ff]/20 px-3 py-1 text-xs font-medium text-[#141414] dark:text-[#d4ccff]">
-            Capture · Organise · Evolve
+            Write · Organise · Grow
           </span>
           <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-tight">
-            Built for ideas, not task lists
+            A home for your thoughts, not a to-do list
           </h2>
           <p className="text-sm text-[#525252] dark:text-[#a1a1aa]">
-            No deadlines, no Kanban clutter, no social feeds. Just a calm place where ideas
-            stay intact while they grow.
+            No deadlines, no nagging reminders, and no clutter. Just a calm place to keep good
+            ideas safe until you&apos;re ready for them.
           </p>
         </div>
 
@@ -198,10 +198,10 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#141414] text-white dark:bg-white dark:text-[#141414]">
               <History className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">Preserve the original</h3>
+            <h3 className="font-editorial text-xl font-medium">Keep your first spark safe</h3>
             <p className="text-sm text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
-              Keep your original spark untouched while adding chronological development entries,
-              references, and architectural decisions below it.
+              Add new updates, links, and notes over time without ever erasing your original
+              thought.
             </p>
           </div>
 
@@ -209,10 +209,10 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b4a7ff] text-[#141414]">
               <Layers className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">Flexible organisation</h3>
+            <h3 className="font-editorial text-xl font-medium">Organise your way</h3>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Classify with custom categories, cross-link with reusable tags, and group entire
-              ecosystems inside multi-idea collections.
+              Sort ideas by topic, add simple tags, or group related thoughts together into
+              collections whenever you want.
             </p>
           </div>
 
@@ -220,10 +220,10 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#141414] text-white dark:bg-white dark:text-[#141414]">
               <GitFork className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">Visual Idea Graph</h3>
+            <h3 className="font-editorial text-xl font-medium">See how ideas connect</h3>
             <p className="text-sm text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
-              Connect related ideas bidirectionally and explore your personal knowledge network
-              through an interactive relationship graph.
+              Link related ideas together and explore a simple visual map of how your thoughts
+              fit side by side.
             </p>
           </div>
         </div>
@@ -232,25 +232,25 @@ export function LandingPage() {
       {/* Memory Recall Spotlight */}
       <section id="recall" className="mx-auto max-w-3xl px-6 py-16 text-center space-y-6">
         <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-tight">
-          Find ideas even when you forget their name
+          Find an idea even when you forget what you called it
         </h2>
         <p className="text-sm text-[#525252] dark:text-[#a1a1aa] max-w-lg mx-auto">
-          Describe what you remember in plain language. Memory Recall searches your vault and
-          tells you which project or thought it was.
+          Just describe what you remember in your own words. IdeaMine searches your notes and
+          helps you find the right one.
         </p>
 
         <div className="mx-auto max-w-xl rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#161618] px-5 py-3 shadow-[0_8px_24px_rgba(0,0,0,0.05)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-sm text-[#525252] dark:text-[#a1a1aa] truncate">
             <Compass className="h-4 w-4 text-[#7c69ef] shrink-0" strokeWidth={1.5} />
             <span className="truncate">
-              &ldquo;Something I wrote last year about offline sync and spaced repetition...&rdquo;
+              &ldquo;Something I wrote a few months ago about a family recipe book...&rdquo;
             </span>
           </div>
           <Link
             to="/login"
             className="shrink-0 rounded-full bg-[#141414] dark:bg-[#f4f4f2] px-4 py-1.5 text-xs font-medium text-white dark:text-[#141414]"
           >
-            Try Recall
+            Try Search
           </Link>
         </div>
       </section>
@@ -259,31 +259,31 @@ export function LandingPage() {
       <section id="ownership" className="mx-auto max-w-5xl px-6 py-12">
         <div className="rounded-[24px] border border-black/8 dark:border-white/10 bg-[#e4e4e2] dark:bg-[#161618] p-8 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div className="md:col-span-1 space-y-2">
-            <h3 className="font-editorial text-2xl font-medium">Your vault, your data</h3>
+            <h3 className="font-editorial text-2xl font-medium">Your notes stay yours</h3>
             <p className="text-xs text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
-              Every record is isolated at the database layer and exportable in one click.
+              Everything you write is private to your account, and you can download a copy anytime.
             </p>
           </div>
           <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-white/75 dark:bg-[#1e1e22] p-4 space-y-1.5">
               <Lock className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
-              <p className="text-xs font-medium">PostgreSQL RLS</p>
+              <p className="text-xs font-medium">Completely private</p>
               <p className="text-[11px] text-[#737373] dark:text-[#a1a1aa]">
-                Strict per-user row isolation
+                Only you can see your ideas and notes
               </p>
             </div>
             <div className="rounded-2xl bg-white/75 dark:bg-[#1e1e22] p-4 space-y-1.5">
               <ShieldCheck className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
-              <p className="text-xs font-medium">Private Storage</p>
+              <p className="text-xs font-medium">Safe file storage</p>
               <p className="text-[11px] text-[#737373] dark:text-[#a1a1aa]">
-                Signed-URL file attachments
+                Attach photos and documents privately
               </p>
             </div>
             <div className="rounded-2xl bg-white/75 dark:bg-[#1e1e22] p-4 space-y-1.5">
               <Download className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
-              <p className="text-xs font-medium">JSON &amp; Markdown</p>
+              <p className="text-xs font-medium">Save a copy anytime</p>
               <p className="text-[11px] text-[#737373] dark:text-[#a1a1aa]">
-                Full vault export anytime
+                Download or restore your vault in one click
               </p>
             </div>
           </div>
