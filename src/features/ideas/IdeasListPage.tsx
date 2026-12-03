@@ -180,7 +180,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     : {
         icon: Lightbulb,
         title: 'No ideas captured yet',
-        text: 'Never let an interesting idea get lost. Capture your first spark in seconds.',
+        text: 'Add your first idea above or press Ctrl/Cmd + K anytime.',
       };
 
   return (

@@ -99,11 +99,11 @@ export function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-editorial text-4xl sm:text-5xl leading-[1.08] font-normal tracking-tight text-[#141414] dark:text-[#f4f4f2]">
-              Save every good idea before it slips away
+              Keep every good idea in one place
             </h1>
             <p className="text-base text-[#525252] dark:text-[#a1a1aa] max-w-md leading-relaxed">
-              A quiet, private space to jot down thoughts, save inspirations, and build on them
-              over time—without messy folders or complicated checklists.
+              Write down thoughts as they come to you, add notes and links later, and find them
+              whenever you need them.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -123,7 +123,7 @@ export function LandingPage() {
             </div>
 
             <p className="font-mono-meta text-xs text-[#737373] dark:text-[#71717a]">
-              Private by default · Easy to use · Download your notes anytime
+              Private account. Download a copy of your notes anytime.
             </p>
           </div>
 
@@ -181,15 +181,12 @@ export function LandingPage() {
       {/* Bento Showcase */}
       <section id="features" className="mx-auto max-w-5xl px-6 py-16 space-y-10">
         <div className="text-center max-w-xl mx-auto space-y-3">
-          <span className="inline-block rounded-full bg-[#b4a7ff]/35 dark:bg-[#b4a7ff]/20 px-3 py-1 text-xs font-medium text-[#141414] dark:text-[#d4ccff]">
-            Write · Organise · Grow
-          </span>
           <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-tight">
-            A home for your thoughts, not a to-do list
+            Made for keeping ideas
           </h2>
           <p className="text-sm text-[#525252] dark:text-[#a1a1aa]">
-            No deadlines, no nagging reminders, and no clutter. Just a calm place to keep good
-            ideas safe until you&apos;re ready for them.
+            There are no due dates or task checklists here. Just a place to save thoughts until
+            you want to work on them.
           </p>
         </div>
 
@@ -198,10 +195,10 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#141414] text-white dark:bg-white dark:text-[#141414]">
               <History className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">Keep your first spark safe</h3>
+            <h3 className="font-editorial text-xl font-medium">Keep your original note</h3>
             <p className="text-sm text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
-              Add new updates, links, and notes over time without ever erasing your original
-              thought.
+              Add new updates, links, and photos over time while keeping what you first wrote
+              intact.
             </p>
           </div>
 
@@ -209,10 +206,10 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b4a7ff] text-[#141414]">
               <Layers className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">Organise your way</h3>
+            <h3 className="font-editorial text-xl font-medium">Group things your way</h3>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Sort ideas by topic, add simple tags, or group related thoughts together into
-              collections whenever you want.
+              Sort ideas by topic, add tags, or group related notes together into collections
+              whenever you feel like it.
             </p>
           </div>
 
@@ -220,10 +217,9 @@ export function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#141414] text-white dark:bg-white dark:text-[#141414]">
               <GitFork className="h-4 w-4" strokeWidth={1.5} />
             </div>
-            <h3 className="font-editorial text-xl font-medium">See how ideas connect</h3>
+            <h3 className="font-editorial text-xl font-medium">Link related ideas</h3>
             <p className="text-sm text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
-              Link related ideas together and explore a simple visual map of how your thoughts
-              fit side by side.
+              Connect ideas that belong together and view them on a simple map.
             </p>
           </div>
         </div>

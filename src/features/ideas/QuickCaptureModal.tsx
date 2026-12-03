@@ -89,7 +89,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
       open={open}
       onClose={handleClose}
       title="Quick Capture"
-      subtitle="Preserve the spark now and organise it later"
+      subtitle="Write it down now and organise it later"
     >
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-4">
         <Input
