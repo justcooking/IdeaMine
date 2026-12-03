@@ -25,6 +25,7 @@ import { useAuth, useTheme } from '../../app/providers';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { QuickCaptureModal } from '../../features/ideas/QuickCaptureModal';
+import { GuidedTour } from '../tour/GuidedTour';
 
 interface NavItem {
   to: string;
@@ -60,6 +61,9 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [refreshCounter, setRefreshCounter] = useState(0);
+  const [tourOpen, setTourOpen] = useState(
+    () => !localStorage.getItem('ideamine-tour-completed')
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -136,7 +140,7 @@ export function AppLayout() {
           </button>
         </div>
 
-        <div className="mb-4 px-1">
+        <div className="mb-4 px-1" data-tour="new-idea">
           <Button className="w-full justify-between" onClick={openQuickCapture}>
             <span className="inline-flex items-center gap-2">
               <Plus className="h-4 w-4" strokeWidth={1.5} />
@@ -149,9 +153,9 @@ export function AppLayout() {
         </div>
 
         <nav>
-          {renderSection(null, mainNav)}
-          {renderSection('Organisation', orgNav)}
-          {renderSection('Other', otherNav)}
+          <div data-tour="main-nav">{renderSection(null, mainNav)}</div>
+          <div data-tour="org-nav">{renderSection('Organisation', orgNav)}</div>
+          <div data-tour="other-nav">{renderSection('Other', otherNav)}</div>
         </nav>
       </div>
 
@@ -179,6 +183,18 @@ export function AppLayout() {
             )}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileOpen(false);
+            setTourOpen(true);
+          }}
+          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
+        >
+          <Compass className="h-3.5 w-3.5 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
+          <span>Guided Tour</span>
+        </button>
 
         <button
           type="button"
@@ -240,6 +256,8 @@ export function AppLayout() {
         onClose={() => setQuickCaptureOpen(false)}
         onCreated={() => setRefreshCounter((c) => c + 1)}
       />
+
+      <GuidedTour open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 }

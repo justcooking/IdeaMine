@@ -232,7 +232,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
 
       {/* Search, Recall, Sort & Filters */}
       <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row gap-2" data-tour="search-recall">
           <div className="relative flex-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7b7266] dark:text-[#8a847a]"
@@ -253,7 +253,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="filters">
           <select
             value={categoryId}
             onChange={(e) => setFilter('category', e.target.value)}
