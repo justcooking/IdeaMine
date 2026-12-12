@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Archive,
   Clock,
@@ -58,12 +58,35 @@ export function AppLayout() {
   const { user, profile, signOut } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [shareDraft, setShareDraft] = useState<{
+    title?: string;
+    description?: string;
+    contentText?: string;
+  } | null>(null);
   const [refreshCounter, setRefreshCounter] = useState(0);
   const [tourOpen, setTourOpen] = useState(
     () => !localStorage.getItem('ideamine-tour-completed')
   );
+
+  // Handle incoming Web Share Target params (?share_title=...&share_text=...&share_url=...)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const shareTitle = params.get('share_title');
+    const shareText = params.get('share_text');
+    const shareUrl = params.get('share_url');
+    if (shareTitle || shareText || shareUrl) {
+      const combinedText = [shareText, shareUrl].filter(Boolean).join('\n\n');
+      setShareDraft({
+        title: shareTitle || (shareUrl ? 'Saved link' : 'Shared idea'),
+        contentText: combinedText,
+      });
+      setQuickCaptureOpen(true);
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.search, location.pathname, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -253,7 +276,11 @@ export function AppLayout() {
 
       <QuickCaptureModal
         open={quickCaptureOpen}
-        onClose={() => setQuickCaptureOpen(false)}
+        initialDraft={shareDraft}
+        onClose={() => {
+          setQuickCaptureOpen(false);
+          setShareDraft(null);
+        }}
         onCreated={() => setRefreshCounter((c) => c + 1)}
       />
 

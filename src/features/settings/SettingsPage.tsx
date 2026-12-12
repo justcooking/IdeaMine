@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-react';
+import { Download, Monitor, Moon, Smartphone, Sun, Trash2, Upload } from 'lucide-react';
 import { useAuth, useTheme, useToast } from '../../app/providers';
 import { supabase } from '../../lib/supabase';
 import { exportFullVault } from '../../services/export.service';
@@ -26,6 +26,34 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setInstallPrompt(null);
+      showToast('IdeaMine installed.', 'success');
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,6 +246,29 @@ export function SettingsPage() {
             <span>Import Backup (JSON / MD)</span>
           </Button>
         </div>
+      </section>
+
+      {/* Install App (PWA) */}
+      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <Smartphone className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
+          <h2 className="text-sm font-medium">Install App</h2>
+        </div>
+        <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">
+          Install IdeaMine on your phone or desktop to open it like a native app and share links
+          directly into your vault.
+        </p>
+        {installPrompt ? (
+          <Button variant="secondary" onClick={handleInstallApp}>
+            <Smartphone className="h-4 w-4" strokeWidth={1.5} />
+            <span>Install IdeaMine</span>
+          </Button>
+        ) : (
+          <p className="text-xs text-[#5e554a] dark:text-[#aaa398]">
+            On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> in Safari. On
+            Android/Chrome/Edge: use the <strong>Install</strong> option in your browser menu.
+          </p>
+        )}
       </section>
 
       {/* Danger Zone */}

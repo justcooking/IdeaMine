@@ -10,9 +10,19 @@ interface QuickCaptureModalProps {
   open: boolean;
   onClose: () => void;
   onCreated?: (idea: Idea) => void;
+  initialDraft?: {
+    title?: string;
+    description?: string;
+    contentText?: string;
+  } | null;
 }
 
-export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModalProps) {
+export function QuickCaptureModal({
+  open,
+  onClose,
+  onCreated,
+  initialDraft,
+}: QuickCaptureModalProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const titleRef = useRef<HTMLInputElement>(null);
@@ -29,13 +39,18 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
   useEffect(() => {
     if (!open) return;
     setError(null);
+    if (initialDraft) {
+      if (initialDraft.title) setTitle(initialDraft.title);
+      if (initialDraft.description) setDescription(initialDraft.description);
+      if (initialDraft.contentText) setContentText(initialDraft.contentText);
+    }
     window.setTimeout(() => titleRef.current?.focus(), 40);
     listCategories()
       .then(setCategories)
       .catch(() => {
         // Categories are optional; fail silently if offline/unconfigured
       });
-  }, [open]);
+  }, [open, initialDraft]);
 
   const resetForm = () => {
     setTitle('');
