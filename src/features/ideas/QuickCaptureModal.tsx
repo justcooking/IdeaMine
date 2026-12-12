@@ -19,6 +19,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [contentText, setContentText] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -39,6 +40,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
   const resetForm = () => {
     setTitle('');
     setDescription('');
+    setContentText('');
     setCategoryId('');
     setStatus('');
     setError(null);
@@ -63,6 +65,7 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
       const created = await createIdea(user.id, {
         title,
         description: description || null,
+        content_text: contentText || null,
         category_id: categoryId || null,
         status: status || null,
       });
@@ -106,14 +109,31 @@ export function QuickCaptureModal({ open, onClose, onCreated }: QuickCaptureModa
             htmlFor="quick-description"
             className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
           >
-            Notes / Summary (optional)
+            Description (optional)
           </label>
           <textarea
             id="quick-description"
-            rows={4}
-            placeholder="Jot down the core thought, context, or why it matters..."
+            rows={2}
+            placeholder="Short 1-2 line summary of the idea..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            className="w-full rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none focus:ring-2 focus:ring-[#b45309]/15 resize-y"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="quick-text"
+            className="text-xs font-medium text-[#5e554a] dark:text-[#aaa398]"
+          >
+            Text (optional)
+          </label>
+          <textarea
+            id="quick-text"
+            rows={4}
+            placeholder="Detailed notes, context, or why it matters..."
+            value={contentText}
+            onChange={(e) => setContentText(e.target.value)}
             className="w-full rounded-lg border border-[rgba(31,27,22,0.12)] dark:border-[rgba(239,233,222,0.12)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none focus:ring-2 focus:ring-[#b45309]/15 resize-y"
           />
         </div>

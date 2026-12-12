@@ -86,14 +86,14 @@ export function serializeIdeaToMarkdown(
 
   if (idea.description) {
     lines.push('');
-    lines.push('## Summary');
+    lines.push('## Description');
     lines.push('');
     lines.push(idea.description);
   }
 
   if (idea.content_text) {
     lines.push('');
-    lines.push('## Notes');
+    lines.push('## Text');
     lines.push('');
     lines.push(idea.content_text);
   }

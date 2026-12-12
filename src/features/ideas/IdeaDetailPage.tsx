@@ -637,20 +637,20 @@ export function IdeaDetailPage() {
 
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Original Summary
+                Description
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Core summary of the idea..."
+                placeholder="Short 1-2 line summary of the idea..."
                 className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Rich-Text Notes
+                Text
               </label>
               <RichTextEditor
                 initialJson={contentJson}
@@ -689,19 +689,31 @@ export function IdeaDetailPage() {
               </div>
             </header>
 
-            <section className="space-y-4">
-              {idea.description ? (
-                <div className="rounded-[12px] bg-[#efe9df]/60 dark:bg-[#262421]/70 p-4 text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed whitespace-pre-wrap">
-                  {idea.description}
-                </div>
-              ) : (
-                <p className="text-sm text-[#7b7266] dark:text-[#8a847a]">No summary added yet</p>
-              )}
+            <section className="space-y-5">
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
+                  Description
+                </p>
+                {idea.description ? (
+                  <div className="rounded-[12px] bg-[#efe9df]/60 dark:bg-[#262421]/70 p-4 text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed whitespace-pre-wrap">
+                    {idea.description}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#7b7266] dark:text-[#8a847a]">No description added yet</p>
+                )}
+              </div>
 
-              <RichTextViewer
-                contentJson={idea.content_json}
-                contentText={idea.content_text}
-              />
+              {(idea.content_json || idea.content_text) && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
+                    Text
+                  </p>
+                  <RichTextViewer
+                    contentJson={idea.content_json}
+                    contentText={idea.content_text}
+                  />
+                </div>
+              )}
             </section>
           </>
         )}
