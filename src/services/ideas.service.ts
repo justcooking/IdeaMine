@@ -17,6 +17,7 @@ export interface IdeaListFilters {
 export interface CreateIdeaInput {
   title: string;
   description?: string | null;
+  content_json?: Record<string, unknown> | null;
   content_text?: string | null;
   category_id?: string | null;
   status?: IdeaStatus | null;
@@ -54,17 +55,6 @@ function normalizeIdea(row: RawIdeaRow): Idea {
   };
 }
 
-export async function listCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .order('is_default', { ascending: false })
-    .order('name', { ascending: true });
-
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Category[];
-}
-
 export async function listIdeas(
   scope: IdeaListScope = 'all',
   filters: IdeaListFilters = {}
@@ -93,7 +83,7 @@ export async function listIdeas(
   }
 
   if (scope === 'recent-added') {
-    query = query.order('created_at', { ascending: false }).limit(50);
+    query = query.order('created_at', { ascending: false });
   } else {
     query = query.order('updated_at', { ascending: false });
   }
@@ -118,20 +108,27 @@ export async function getIdeaById(id: string): Promise<Idea | null> {
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  return data ? normalizeIdea(data as RawIdeaRow) : null;
+  if (!data) return null;
+  return normalizeIdea(data as RawIdeaRow);
 }
 
 export async function createIdea(userId: string, input: CreateIdeaInput): Promise<Idea> {
+  const trimmedTitle = input.title.trim();
+  if (!trimmedTitle) {
+    throw new Error('Idea title is required.');
+  }
+
   const { data, error } = await supabase
     .from('ideas')
     .insert({
       user_id: userId,
-      title: input.title.trim(),
+      title: trimmedTitle,
       description: input.description?.trim() || null,
-      content_text: input.content_text?.trim() || null,
+      content_json: input.content_json ?? null,
+      content_text: input.content_text ?? null,
       category_id: input.category_id || null,
       status: input.status || null,
-      is_favourite: Boolean(input.is_favourite),
+      is_favourite: input.is_favourite ?? false,
     })
     .select(IDEA_SELECT)
     .single();
@@ -142,10 +139,14 @@ export async function createIdea(userId: string, input: CreateIdeaInput): Promis
 
 export async function updateIdea(id: string, input: UpdateIdeaInput): Promise<Idea> {
   const payload: Record<string, unknown> = {};
-  if (input.title !== undefined) payload.title = input.title.trim();
+  if (input.title !== undefined) {
+    const trimmed = input.title.trim();
+    if (!trimmed) throw new Error('Idea title cannot be empty.');
+    payload.title = trimmed;
+  }
   if (input.description !== undefined) payload.description = input.description?.trim() || null;
   if (input.content_json !== undefined) payload.content_json = input.content_json;
-  if (input.content_text !== undefined) payload.content_text = input.content_text?.trim() || null;
+  if (input.content_text !== undefined) payload.content_text = input.content_text;
   if (input.category_id !== undefined) payload.category_id = input.category_id || null;
   if (input.status !== undefined) payload.status = input.status || null;
   if (input.is_favourite !== undefined) payload.is_favourite = input.is_favourite;
@@ -172,7 +173,33 @@ export async function softDeleteIdea(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+async function deleteStorageFilesForIdeas(ideaIds: string[]): Promise<void> {
+  if (ideaIds.length === 0) return;
+
+  const { data, error } = await supabase
+    .from('attachments')
+    .select('file_path')
+    .in('idea_id', ideaIds);
+
+  if (error) throw new Error(error.message);
+
+  const paths = (data ?? [])
+    .map((row: { file_path: string }) => row.file_path)
+    .filter(Boolean);
+
+  if (paths.length === 0) return;
+
+  const { error: storageError } = await supabase.storage
+    .from('idea-attachments')
+    .remove(paths);
+
+  if (storageError) {
+    throw new Error(`Failed to remove attachment files: ${storageError.message}`);
+  }
+}
+
 export async function permanentlyDeleteIdea(id: string): Promise<void> {
+  await deleteStorageFilesForIdeas([id]);
   const { error } = await supabase.from('ideas').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
@@ -198,6 +225,17 @@ export async function restoreFromTrash(id: string): Promise<void> {
 }
 
 export async function emptyTrash(userId: string): Promise<void> {
+  const { data: trashedIdeas, error: fetchError } = await supabase
+    .from('ideas')
+    .select('id')
+    .eq('user_id', userId)
+    .not('deleted_at', 'is', null);
+
+  if (fetchError) throw new Error(fetchError.message);
+
+  const ideaIds = (trashedIdeas ?? []).map((row: { id: string }) => row.id);
+  await deleteStorageFilesForIdeas(ideaIds);
+
   const { error } = await supabase
     .from('ideas')
     .delete()
@@ -219,3 +257,5 @@ export async function listRediscoverIdeas(limit = 12): Promise<Idea[]> {
   if (error) throw new Error(error.message);
   return ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
 }
+
+export type { Category };

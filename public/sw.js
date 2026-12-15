@@ -1,7 +1,20 @@
-const CACHE_NAME = 'ideamine-static-v1';
+const CACHE_NAME = 'ideamine-static-v2';
+const PRECACHE_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+];
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -23,16 +36,29 @@ self.addEventListener('fetch', (event) => {
   // Never cache Supabase API/Auth requests or cross-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation requests
+  // Network-first for HTML navigation requests; update cached app shell on success
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match('/index.html'))
     );
     return;
   }
 
-  // Stale-while-revalidate for same-origin static assets
-  if (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png') || url.pathname.endsWith('.svg')) {
+  // Stale-while-revalidate for same-origin static assets & manifest
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.webmanifest')
+  ) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(request).then((cached) => {

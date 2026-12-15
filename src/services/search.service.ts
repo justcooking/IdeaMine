@@ -37,6 +37,9 @@ export interface AiRecallResponse {
 const IDEA_SELECT =
   '*, category:categories(*), idea_tags(tag:tags(*)), collection_ideas(collection:collections(*))';
 
+const IDEA_SELECT_WITH_TAG_FILTER =
+  '*, category:categories(*), idea_tags!inner(tag_id, tag:tags(*)), collection_ideas(collection:collections(*))';
+
 interface RawIdeaRow extends Omit<Idea, 'tags' | 'collections'> {
   idea_tags?: Array<{ tag: Tag | null }>;
   collection_ideas?: Array<{ collection: Collection | null }>;
@@ -51,6 +54,14 @@ function normalizeIdea(row: RawIdeaRow): Idea {
       .map((c) => c.collection)
       .filter((c): c is Collection => Boolean(c)),
   };
+}
+
+function escapePostgrestIlike(value: string): string {
+  // Escape SQL LIKE wildcards and strip PostgREST filter syntax delimiters (, ( ) ")
+  return value
+    .replace(/[\\%_]/g, (ch) => `\\${ch}`)
+    .replace(/[,()"]/g, ' ')
+    .trim();
 }
 
 export async function searchIdeas({
@@ -82,7 +93,7 @@ export async function searchIdeas({
 
   let dbQuery = supabase
     .from('ideas')
-    .select(IDEA_SELECT)
+    .select(tagId ? IDEA_SELECT_WITH_TAG_FILTER : IDEA_SELECT)
     .is('deleted_at', null);
 
   if (scope === 'archived') {
@@ -99,6 +110,10 @@ export async function searchIdeas({
     dbQuery = dbQuery.eq('category_id', categoryId);
   }
 
+  if (tagId) {
+    dbQuery = dbQuery.eq('idea_tags.tag_id', tagId);
+  }
+
   if (status) {
     dbQuery = dbQuery.eq('status', status);
   }
@@ -107,9 +122,12 @@ export async function searchIdeas({
     dbQuery = dbQuery.in('id', matchedIds);
   } else if (trimmed.length > 0) {
     // Fallback if RPC isn't installed yet
-    dbQuery = dbQuery.or(
-      `title.ilike.%${trimmed}%,description.ilike.%${trimmed}%,content_text.ilike.%${trimmed}%`
-    );
+    const safePattern = escapePostgrestIlike(trimmed);
+    if (safePattern.length > 0) {
+      dbQuery = dbQuery.or(
+        `title.ilike.%${safePattern}%,description.ilike.%${safePattern}%,content_text.ilike.%${safePattern}%`
+      );
+    }
   }
 
   // Sorting
@@ -131,10 +149,6 @@ export async function searchIdeas({
   if (error) throw new Error(error.message);
 
   let ideas = ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
-
-  if (tagId) {
-    ideas = ideas.filter((idea) => idea.tags?.some((t) => t.id === tagId));
-  }
 
   const hasMore = ideas.length > pageSize;
   if (hasMore) {
