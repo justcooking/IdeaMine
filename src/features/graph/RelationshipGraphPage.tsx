@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, GitFork, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useToast } from '../../app/providers';
@@ -97,6 +97,7 @@ function computeLayout(nodes: GraphNode[], edges: GraphEdge[]): PositionedNode[]
 export function RelationshipGraphPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const skipNextClickRef = useRef(false);
 
   const [nodes, setNodes] = useState<GraphNode[]>([]);
   const [edges, setEdges] = useState<GraphEdge[]>([]);
@@ -192,19 +193,20 @@ export function RelationshipGraphPage() {
   const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, nodeId: string) => {
     e.stopPropagation();
     if (e.pointerType === 'touch') {
-      if (selectedId === nodeId) {
-        navigate(`/ideas/${nodeId}`);
-      } else {
+      if (selectedId !== nodeId) {
+        // First touch tap selects & previews; suppress the synthetic click that follows
+        skipNextClickRef.current = true;
         setSelectedId(nodeId);
+      } else {
+        skipNextClickRef.current = false;
       }
     }
   };
 
   const handleNodeClick = (e: React.MouseEvent<SVGGElement>, nodeId: string) => {
     e.stopPropagation();
-    // Touch taps are handled in handleNodePointerDown so first tap previews and second opens
-    if (selectedId === nodeId) {
-      navigate(`/ideas/${nodeId}`);
+    if (skipNextClickRef.current) {
+      skipNextClickRef.current = false;
       return;
     }
     navigate(`/ideas/${nodeId}`);
