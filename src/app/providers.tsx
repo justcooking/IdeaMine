@@ -112,27 +112,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+        className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 shadow-lg text-sm text-zinc-900 dark:text-zinc-100"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-xl border border-strong bg-surface px-4 py-3 shadow-lg text-sm text-ink"
           >
             {toast.variant === 'success' && (
               <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
             )}
             {toast.variant === 'error' && (
-              <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+              <AlertCircle className="h-4 w-4 text-danger shrink-0 mt-0.5" />
             )}
             {toast.variant === 'info' && (
-              <Info className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+              <Info className="h-4 w-4 text-accent shrink-0 mt-0.5" />
             )}
             <span className="flex-1">{toast.message}</span>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+              className="text-ink-muted hover:text-ink cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />

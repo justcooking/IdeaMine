@@ -88,9 +88,19 @@ export function AppLayout() {
     }
   }, [location.search, location.pathname, navigate]);
 
+  // Lock body scroll when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickCaptureOpen(true);
       }
@@ -116,7 +126,7 @@ export function AppLayout() {
   const renderSection = (title: string | null, items: NavItem[]) => (
     <div>
       {title && (
-        <p className="px-3 pt-6 pb-2 text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
+        <p className="px-3 pt-6 pb-2 text-xs font-medium text-ink-muted">
           {title}
         </p>
       )}
@@ -128,14 +138,14 @@ export function AppLayout() {
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
-                'flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
+                'flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
                 isActive
-                  ? 'bg-[#e4e4e2] text-[#141414] font-medium dark:bg-[#222226] dark:text-[#f4f4f2]'
-                  : 'text-[#525252] font-normal hover:bg-[#e4e4e2]/60 hover:text-[#141414] dark:text-[#a1a1aa] dark:hover:bg-[#222226]/70 dark:hover:text-[#f4f4f2]'
+                  ? 'bg-raised text-ink font-medium'
+                  : 'text-ink-secondary font-normal hover:bg-raised/60 hover:text-ink'
               )
             }
           >
-            <Icon className="h-4 w-4 shrink-0 text-[#737373] dark:text-[#71717a]" strokeWidth={1.5} />
+            <Icon className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={1.5} />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -144,19 +154,19 @@ export function AppLayout() {
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#f6f6f5] dark:bg-[#141416] border-r border-black/8 dark:border-white/8 px-3 py-4">
+    <div className="flex h-full flex-col justify-between bg-sidebar border-r border-hairline px-3 py-4 pt-safe pb-safe overflow-y-auto">
       <div>
         <div className="flex items-center justify-between px-2 pb-4">
           <div className="flex items-center gap-2.5">
-            <Gem className="h-[18px] w-[18px] text-[#7c69ef] dark:text-[#b4a7ff]" strokeWidth={1.6} />
-            <span className="font-editorial text-lg font-medium tracking-tight text-[#141414] dark:text-[#f4f4f2]">
+            <Gem className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} />
+            <span className="font-editorial text-lg font-medium tracking-tight text-ink">
               IdeaMine
             </span>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1.5 text-[#7b7266] hover:bg-[#efe9df] dark:text-[#8a847a] dark:hover:bg-[#262421] lg:hidden cursor-pointer"
+            className="rounded-lg p-2 text-ink-muted hover:bg-raised lg:hidden cursor-pointer"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
@@ -182,20 +192,20 @@ export function AppLayout() {
         </nav>
       </div>
 
-      <div className="border-t border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] pt-3 space-y-1.5">
+      <div className="border-t border-hairline pt-3 mt-4 space-y-1.5">
         <div className="flex items-center justify-between px-2 py-1">
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-[#1f1b16] dark:text-[#efe9de]">
+            <p className="truncate text-xs font-medium text-ink">
               {profile?.display_name || user?.email?.split('@')[0] || 'Vault Owner'}
             </p>
-            <p className="truncate text-[11px] text-[#7b7266] dark:text-[#8a847a]">
+            <p className="truncate text-[11px] text-ink-muted">
               {user?.email}
             </p>
           </div>
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-lg p-1.5 text-[#7b7266] hover:bg-[#efe9df] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
+            className="rounded-lg p-2 text-ink-muted hover:bg-raised hover:text-ink transition-colors cursor-pointer"
             aria-label="Toggle theme"
             title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
           >
@@ -213,18 +223,18 @@ export function AppLayout() {
             setMobileOpen(false);
             setTourOpen(true);
           }}
-          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
+          className="flex h-9 lg:h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-ink-secondary hover:bg-raised/70 hover:text-ink transition-colors cursor-pointer"
         >
-          <Compass className="h-3.5 w-3.5 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
+          <Compass className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
           <span>Guided Tour</span>
         </button>
 
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-[#5e554a] hover:bg-[#efe9df]/70 hover:text-[#1f1b16] dark:text-[#aaa398] dark:hover:bg-[#262421] dark:hover:text-[#efe9de] transition-colors cursor-pointer"
+          className="flex h-9 lg:h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-ink-secondary hover:bg-raised/70 hover:text-ink transition-colors cursor-pointer"
         >
-          <LogOut className="h-3.5 w-3.5 text-[#7b7266] dark:text-[#8a847a]" strokeWidth={1.5} />
+          <LogOut className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
           <span>Sign out</span>
         </button>
       </div>
@@ -232,7 +242,7 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#ededec] dark:bg-[#0e0e10] text-[#141414] dark:text-[#f4f4f2]">
+    <div className="flex min-h-dvh bg-canvas text-ink">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
         {sidebarContent}
@@ -240,38 +250,117 @@ export function AppLayout() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-50 w-[248px] max-w-[80vw] h-full">{sidebarContent}</div>
+          <div className="relative z-10 w-[264px] max-w-[82vw] h-full">{sidebarContent}</div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/8 dark:border-white/8 bg-[#f6f6f5]/90 dark:bg-[#141416]/90 backdrop-blur-md px-4 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-[#525252] hover:bg-[#e4e4e2] dark:text-[#a1a1aa] dark:hover:bg-[#222226] cursor-pointer"
-            aria-label="Open navigation"
-          >
-            <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
-          </button>
-          <div className="flex items-center gap-2">
-            <Gem className="h-4 w-4 text-[#7c69ef] dark:text-[#b4a7ff]" strokeWidth={1.6} />
-            <span className="font-editorial text-base font-medium">IdeaMine</span>
+        {/* Mobile Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-hairline bg-sidebar/90 backdrop-blur-md pt-safe lg:hidden">
+          <div className="flex h-14 items-center justify-between px-4">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="rounded-lg p-2 -ml-1 text-ink-secondary hover:bg-raised cursor-pointer"
+              aria-label="Open navigation"
+            >
+              <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </button>
+            <NavLink to="/ideas" className="flex items-center gap-2">
+              <Gem className="h-4 w-4 text-accent" strokeWidth={1.6} />
+              <span className="font-editorial text-base font-medium text-ink">IdeaMine</span>
+            </NavLink>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-lg p-2 -mr-1 text-ink-secondary hover:bg-raised cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              ) : (
+                <Moon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              )}
+            </button>
           </div>
-          <Button size="sm" variant="secondary" onClick={openQuickCapture} aria-label="New Idea">
-            <Plus className="h-4 w-4" strokeWidth={1.5} />
-          </Button>
         </header>
 
-        <main className="flex-1 px-6 py-8 sm:px-8 lg:px-10 max-w-6xl w-full mx-auto">
+        <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-8 lg:px-10 lg:pb-10 max-w-6xl w-full mx-auto">
           <Outlet context={{ openQuickCapture, refreshCounter }} />
         </main>
+
+        {/* Smartphone Bottom Tab Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed bottom-0 inset-x-0 z-30 border-t border-hairline bg-sidebar/95 backdrop-blur-md pb-safe lg:hidden"
+        >
+          <div className="grid grid-cols-5 h-16 max-w-md mx-auto items-center px-1">
+            <NavLink
+              to="/ideas"
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
+                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                )
+              }
+            >
+              <Lightbulb className="h-5 w-5" strokeWidth={1.6} />
+              <span>Ideas</span>
+            </NavLink>
+
+            <NavLink
+              to="/rediscover"
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
+                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                )
+              }
+            >
+              <Compass className="h-5 w-5" strokeWidth={1.6} />
+              <span>Rediscover</span>
+            </NavLink>
+
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                onClick={openQuickCapture}
+                aria-label="Quick capture new idea"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_6px_16px_rgba(0,0,0,0.18)] active:scale-95 transition-transform cursor-pointer"
+              >
+                <Plus className="h-5 w-5" strokeWidth={2} />
+              </button>
+            </div>
+
+            <NavLink
+              to="/graph"
+              className={({ isActive }) =>
+                cn(
+                  'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
+                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                )
+              }
+            >
+              <GitFork className="h-5 w-5" strokeWidth={1.6} />
+              <span>Graph</span>
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+            >
+              <Menu className="h-5 w-5" strokeWidth={1.6} />
+              <span>Menu</span>
+            </button>
+          </div>
+        </nav>
       </div>
 
       <QuickCaptureModal

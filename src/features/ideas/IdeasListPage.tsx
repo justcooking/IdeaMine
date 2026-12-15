@@ -254,21 +254,21 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
       };
 
   const selectClass =
-    'h-9 rounded-lg border border-strong bg-surface px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none';
+    'h-9 w-full sm:w-auto rounded-lg border border-strong bg-surface px-2.5 sm:px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-editorial text-[26px] sm:text-[28px] leading-[1.15] font-normal text-ink">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="mt-1 text-xs sm:text-sm text-ink-secondary">
             {description.replace(/\.$/, '')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="inline-flex rounded-lg border border-strong bg-surface p-0.5">
             <button
               type="button"
@@ -296,7 +296,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             </button>
           </div>
 
-          <Button onClick={openQuickCapture}>
+          <Button onClick={openQuickCapture} className="hidden sm:inline-flex">
             <Plus className="h-4 w-4" strokeWidth={1.5} />
             <span>New Idea</span>
           </Button>
@@ -304,7 +304,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
       </div>
 
       {/* Search, Recall, Sort & Filters */}
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3">
         <div className="flex flex-col sm:flex-row gap-2" data-tour="search-recall">
           <div className="relative flex-1">
             <Search
@@ -323,7 +323,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           </div>
           <Button
             variant="secondary"
-            className="h-10 shrink-0"
+            className="h-10 w-full sm:w-auto shrink-0"
             onClick={() => setRecallOpen(true)}
             title="Memory Recall (Ctrl/⌘ + Shift + K)"
           >
@@ -332,7 +332,10 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" data-tour="filters">
+        <div
+          className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2"
+          data-tour="filters"
+        >
           <select
             value={categoryId}
             onChange={(e) => setFilter('category', e.target.value)}
@@ -379,7 +382,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             value={sortBy}
             onChange={(e) => setFilter('sort', e.target.value)}
             aria-label="Sort ideas"
-            className={`${selectClass} ml-auto`}
+            className={`${selectClass} sm:ml-auto`}
           >
             <option value="updated_desc">Recently updated</option>
             <option value="created_desc">Recently created</option>
@@ -388,9 +391,15 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           </select>
 
           {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} title="Clear filters (Esc)">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearFilters}
+              title="Clear filters (Esc)"
+              className="col-span-2 sm:col-span-1 justify-center"
+            >
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Clear</span>
+              <span>Clear filters</span>
             </Button>
           )}
         </div>
@@ -434,7 +443,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           <div
             className={
               layout === 'grid'
-                ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
+                ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4'
                 : 'flex flex-col gap-3'
             }
           >

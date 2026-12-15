@@ -104,7 +104,9 @@ export function RelationshipGraphPage() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState<{ pointerId: number; x: number; y: number } | null>(
+    null
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,31 +145,45 @@ export function RelationshipGraphPage() {
     [positioned]
   );
 
-  const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if ((e.target as HTMLElement).closest('g[data-node]')) return;
-    setDragging({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging({ pointerId: e.pointerId, x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
 
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!dragging) return;
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragging || dragging.pointerId !== e.pointerId) return;
     setPan({ x: e.clientX - dragging.x, y: e.clientY - dragging.y });
   };
 
-  const handleMouseUp = () => setDragging(null);
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (dragging && dragging.pointerId === e.pointerId) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setDragging(null);
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    setZoom((z) => Math.max(0.5, Math.min(2.4, Number((z + delta).toFixed(2)))));
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
+          <h1 className="font-editorial text-[26px] sm:text-[28px] leading-[1.15] font-normal text-ink">
             Idea Graph
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="mt-1 text-xs sm:text-sm text-ink-secondary">
             Explore how your ideas connect across domains
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <Button
             size="sm"
             variant="secondary"
@@ -175,10 +191,20 @@ export function RelationshipGraphPage() {
           >
             {connectedOnly ? 'Showing Connected' : 'Showing All'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setZoom((z) => Math.min(2, z + 0.2))}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setZoom((z) => Math.min(2.4, z + 0.2))}
+            aria-label="Zoom in"
+          >
             <ZoomIn className="h-4 w-4" strokeWidth={1.5} />
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setZoom((z) => Math.max(0.5, z - 0.2))}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setZoom((z) => Math.max(0.5, z - 0.2))}
+            aria-label="Zoom out"
+          >
             <ZoomOut className="h-4 w-4" strokeWidth={1.5} />
           </Button>
           <Button
@@ -196,7 +222,7 @@ export function RelationshipGraphPage() {
       </div>
 
       {loading ? (
-        <div className="h-[520px] rounded-[16px] border border-hairline bg-card" />
+        <div className="h-[60dvh] min-h-[360px] sm:h-[520px] rounded-[16px] border border-hairline bg-card" />
       ) : edges.length === 0 && connectedOnly ? (
         <EmptyState
           icon={GitFork}
@@ -214,11 +240,12 @@ export function RelationshipGraphPage() {
         <div className="rounded-[16px] border border-hairline bg-card overflow-hidden">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            className="w-full h-[540px] cursor-grab active:cursor-grabbing select-none"
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
+            className="w-full h-[60dvh] min-h-[360px] sm:h-[540px] cursor-grab active:cursor-grabbing select-none touch-none"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onWheel={handleWheel}
           >
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
               {/* Edges */}
