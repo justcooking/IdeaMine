@@ -119,9 +119,9 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <TagIcon className="h-4 w-4 text-zinc-400" />
+      <section className="rounded-[16px] border border-hairline bg-card p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-medium text-ink">
+          <TagIcon className="h-4 w-4 text-ink-muted" strokeWidth={1.5} />
           <span>Tags</span>
         </div>
 
@@ -129,15 +129,15 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
           {(idea.tags ?? []).map((tag) => (
             <span
               key={tag.id}
-              className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200"
+              className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-xs font-medium text-ink-secondary"
             >
-              <Link to={`/ideas?tag=${tag.id}`} className="hover:text-blue-600">
+              <Link to={`/ideas?tag=${tag.id}`} className="hover:text-accent">
                 #{tag.name}
               </Link>
               <button
                 type="button"
                 onClick={() => handleRemoveTag(tag.id)}
-                className="text-zinc-400 hover:text-red-500 cursor-pointer"
+                className="text-ink-muted hover:text-danger cursor-pointer"
                 aria-label={`Remove tag ${tag.name}`}
               >
                 <X className="h-3 w-3" />
@@ -145,7 +145,7 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
             </span>
           ))}
           {(idea.tags ?? []).length === 0 && (
-            <span className="text-xs text-zinc-400">No tags attached.</span>
+            <span className="text-xs text-ink-muted">No tags attached.</span>
           )}
         </div>
 
@@ -155,7 +155,7 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
             placeholder="Add or create tag..."
             value={newTagInput}
             onChange={(e) => setNewTagInput(e.target.value)}
-            className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+            className="h-8 flex-1 rounded-lg border border-strong bg-surface px-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
           <datalist id="existing-tags-list">
             {allTags.map((t) => (
@@ -169,9 +169,9 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
         </form>
       </section>
 
-      <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Layers className="h-4 w-4 text-zinc-400" />
+      <section className="rounded-[16px] border border-hairline bg-card p-5 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-medium text-ink">
+          <Layers className="h-4 w-4 text-ink-muted" strokeWidth={1.5} />
           <span>Collections</span>
         </div>
 
@@ -179,15 +179,15 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
           {(idea.collections ?? []).map((col) => (
             <span
               key={col.id}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200"
+              className="inline-flex items-center gap-1 rounded-full border border-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary"
             >
-              <Link to={`/collections/${col.id}`} className="hover:text-blue-600">
+              <Link to={`/collections/${col.id}`} className="hover:text-accent">
                 {col.name}
               </Link>
               <button
                 type="button"
                 onClick={() => handleRemoveCollection(col.id)}
-                className="text-zinc-400 hover:text-red-500 cursor-pointer"
+                className="text-ink-muted hover:text-danger cursor-pointer"
                 aria-label={`Remove from ${col.name}`}
               >
                 <X className="h-3 w-3" />
@@ -195,7 +195,7 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
             </span>
           ))}
           {(idea.collections ?? []).length === 0 && (
-            <span className="text-xs text-zinc-400">Not in any collection.</span>
+            <span className="text-xs text-ink-muted">Not in any collection.</span>
           )}
         </div>
 
@@ -208,7 +208,7 @@ export const IdeaOrganisationPanels = React.memo(function IdeaOrganisationPanels
                 setSelectedCollectionId(val);
                 if (val) handleAddCollection(val);
               }}
-              className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2.5 text-xs focus:border-blue-500 focus:outline-none"
+              className="h-8 flex-1 rounded-lg border border-strong bg-surface px-2.5 text-xs text-ink focus:border-accent focus:outline-none"
             >
               <option value="">Add to collection...</option>
               {unassignedCollections.map((c) => (

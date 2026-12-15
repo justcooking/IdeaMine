@@ -159,10 +159,10 @@ export function RelationshipGraphPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-[#1f1b16] dark:text-[#efe9de]">
+          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
             Idea Graph
           </h1>
-          <p className="mt-1 text-sm text-[#5e554a] dark:text-[#aaa398]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Explore how your ideas connect across domains
           </p>
         </div>
@@ -196,7 +196,7 @@ export function RelationshipGraphPage() {
       </div>
 
       {loading ? (
-        <div className="h-[520px] rounded-[16px] border border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] bg-[#efe9df]/40 dark:bg-[#1c1a18]" />
+        <div className="h-[520px] rounded-[16px] border border-hairline bg-card" />
       ) : edges.length === 0 && connectedOnly ? (
         <EmptyState
           icon={GitFork}
@@ -211,7 +211,7 @@ export function RelationshipGraphPage() {
           }
         />
       ) : (
-        <div className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] overflow-hidden">
+        <div className="rounded-[16px] border border-hairline bg-card overflow-hidden">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="w-full h-[540px] cursor-grab active:cursor-grabbing select-none"
@@ -235,7 +235,7 @@ export function RelationshipGraphPage() {
                     y1={src.y}
                     x2={tgt.x}
                     y2={tgt.y}
-                    stroke={highlighted ? '#b45309' : 'currentColor'}
+                    stroke={highlighted ? 'var(--accent)' : 'currentColor'}
                     strokeOpacity={highlighted ? 0.85 : 0.16}
                     strokeWidth={highlighted ? 2 : 1.25}
                   />
@@ -246,7 +246,7 @@ export function RelationshipGraphPage() {
               {positioned.map((node) => {
                 const isHovered = hoveredId === node.id;
                 const radius = Math.min(16, 8 + node.degree * 2);
-                const fill = node.category?.color || '#b45309';
+                const fill = node.category?.color || 'var(--accent)';
 
                 return (
                   <g
@@ -262,13 +262,13 @@ export function RelationshipGraphPage() {
                       r={radius + (isHovered ? 3 : 0)}
                       fill={fill}
                       fillOpacity={isHovered ? 1 : 0.85}
-                      stroke="var(--bg-surface)"
+                      stroke="var(--bg-card)"
                       strokeWidth={2}
                     />
                     <text
                       y={radius + 14}
                       textAnchor="middle"
-                      className="fill-[#1f1b16] dark:fill-[#efe9de] text-[11px] font-medium pointer-events-none"
+                      className="fill-ink text-[11px] font-medium pointer-events-none"
                     >
                       {node.title.length > 26
                         ? `${node.title.slice(0, 24)}…`

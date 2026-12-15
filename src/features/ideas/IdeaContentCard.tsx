@@ -39,8 +39,11 @@ export function IdeaContentCard({
   onCategoryChange,
   onStatusChange,
 }: IdeaContentCardProps) {
+  const selectClass =
+    'h-10 rounded-lg border border-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none';
+
   return (
-    <article className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 sm:p-8 space-y-6">
+    <article className="rounded-[16px] border border-hairline bg-card p-6 sm:p-8 space-y-6">
       {editing ? (
         <div className="space-y-4">
           <Input
@@ -52,13 +55,13 @@ export function IdeaContentCard({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="text-xs font-medium text-ink-secondary">
                 Category
               </label>
               <select
                 value={categoryId}
                 onChange={(e) => onCategoryChange(e.target.value)}
-                className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
+                className={selectClass}
               >
                 <option value="">Uncategorised</option>
                 {categories.map((cat) => (
@@ -70,13 +73,13 @@ export function IdeaContentCard({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label className="text-xs font-medium text-ink-secondary">
                 Status
               </label>
               <select
                 value={status}
                 onChange={(e) => onStatusChange(e.target.value as IdeaStatus | '')}
-                className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
+                className={selectClass}
               >
                 <option value="">No status</option>
                 {IDEA_STATUSES.map((s) => (
@@ -89,7 +92,7 @@ export function IdeaContentCard({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="text-xs font-medium text-ink-secondary">
               Description
             </label>
             <textarea
@@ -97,12 +100,12 @@ export function IdeaContentCard({
               value={description}
               onChange={(e) => onDescriptionChange(e.target.value)}
               placeholder="Short 1-2 line summary of the idea..."
-              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-lg border border-strong bg-surface p-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="text-xs font-medium text-ink-secondary">
               Text
             </label>
             <RichTextEditor
@@ -114,7 +117,7 @@ export function IdeaContentCard({
         </div>
       ) : (
         <>
-          <header className="space-y-3 border-b border-zinc-100 dark:border-zinc-800 pb-5">
+          <header className="space-y-3 border-b border-hairline pb-5">
             <div className="flex flex-wrap items-center gap-2">
               {idea.category && (
                 <Badge colorDot={idea.category.color}>{idea.category.name}</Badge>
@@ -123,11 +126,11 @@ export function IdeaContentCard({
               {idea.is_archived && <Badge>Archived</Badge>}
             </div>
 
-            <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
+            <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-ink">
               {idea.title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-4 font-mono-meta text-xs text-[#7b7266] dark:text-[#8a847a]">
+            <div className="flex flex-wrap items-center gap-4 font-mono-meta text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Created {formatFullDate(idea.created_at)}
@@ -141,15 +144,15 @@ export function IdeaContentCard({
 
           <section className="space-y-5">
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
+              <p className="text-xs font-medium text-ink-muted">
                 Description
               </p>
               {idea.description ? (
-                <div className="rounded-[12px] bg-[#efe9df]/60 dark:bg-[#262421]/70 p-4 text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed whitespace-pre-wrap">
+                <div className="rounded-[12px] bg-raised/70 p-4 text-sm text-ink leading-relaxed whitespace-pre-wrap">
                   {idea.description}
                 </div>
               ) : (
-                <p className="text-sm text-[#7b7266] dark:text-[#8a847a]">
+                <p className="text-sm text-ink-muted">
                   No description added yet
                 </p>
               )}
@@ -157,7 +160,7 @@ export function IdeaContentCard({
 
             {(idea.content_json || idea.content_text) && (
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
+                <p className="text-xs font-medium text-ink-muted">
                   Text
                 </p>
                 <RichTextViewer

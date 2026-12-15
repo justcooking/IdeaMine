@@ -100,9 +100,11 @@ export function CollectionsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Collections</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Group related ideas around a broader ecosystem, theme, or vision.
+          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
+            Collections
+          </h1>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Group related ideas around a broader ecosystem, theme, or vision
           </p>
         </div>
 
@@ -113,7 +115,7 @@ export function CollectionsPage() {
             setCreateOpen(true);
           }}
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           <span>New Collection</span>
         </Button>
       </div>
@@ -123,7 +125,7 @@ export function CollectionsPage() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-32 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900"
+              className="h-32 rounded-[16px] border border-hairline bg-card"
             />
           ))}
         </div>
@@ -134,7 +136,7 @@ export function CollectionsPage() {
           description="Create a collection to group related ideas together—like an Arabic Learning Ecosystem or AI Tools."
           action={
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
               <span>Create Collection</span>
             </Button>
           }
@@ -144,24 +146,24 @@ export function CollectionsPage() {
           {collections.map((col) => (
             <div
               key={col.id}
-              className="group flex flex-col justify-between rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+              className="group flex flex-col justify-between rounded-[16px] border border-hairline bg-card p-5 hover:border-strong transition-colors"
             >
               <Link to={`/collections/${col.id}`} className="block space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                  <h3 className="font-editorial text-lg font-medium text-ink group-hover:text-accent transition-colors">
                     {col.name}
                   </h3>
-                  <ArrowRight className="h-4 w-4 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <ArrowRight className="h-4 w-4 text-ink-muted opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 {col.description && (
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
+                  <p className="text-sm text-ink-secondary line-clamp-2">
                     {col.description}
                   </p>
                 )}
               </Link>
 
-              <div className="mt-4 flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                <span className="text-xs text-zinc-400">
+              <div className="mt-4 flex items-center justify-between pt-3 border-t border-hairline">
+                <span className="font-mono-meta text-[11px] text-ink-muted">
                   Updated {formatRelativeDate(col.updated_at)}
                 </span>
                 <div className="flex items-center gap-1">
@@ -172,7 +174,7 @@ export function CollectionsPage() {
                       setName(col.name);
                       setDescription(col.description ?? '');
                     }}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                    className="rounded-lg p-1.5 text-ink-muted hover:bg-raised hover:text-ink cursor-pointer"
                     aria-label={`Edit ${col.name}`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -180,7 +182,7 @@ export function CollectionsPage() {
                   <button
                     type="button"
                     onClick={() => setDeletingTarget(col)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 cursor-pointer"
+                    className="rounded-lg p-1.5 text-ink-muted hover:bg-danger/10 hover:text-danger cursor-pointer"
                     aria-label={`Delete ${col.name}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -211,7 +213,7 @@ export function CollectionsPage() {
             required
           />
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className="text-xs font-medium text-ink-secondary">
               Description (optional)
             </label>
             <textarea
@@ -219,7 +221,7 @@ export function CollectionsPage() {
               placeholder="What ties the ideas in this collection together?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-lg border border-strong bg-surface p-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -248,7 +250,7 @@ export function CollectionsPage() {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+          <p className="text-sm text-ink-secondary">
             Delete <strong>{deletingTarget?.name}</strong>? Ideas inside this collection will{' '}
             <strong>not</strong> be deleted.
           </p>

@@ -183,27 +183,30 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         text: 'Add your first idea above or press Ctrl/Cmd + K anytime.',
       };
 
+  const selectClass =
+    'h-9 rounded-lg border border-strong bg-surface px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-[#1f1b16] dark:text-[#efe9de]">
+          <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-[#5e554a] dark:text-[#aaa398]">
+          <p className="mt-1 text-sm text-ink-secondary">
             {description.replace(/\.$/, '')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-0.5">
+          <div className="inline-flex rounded-lg border border-strong bg-surface p-0.5">
             <button
               type="button"
               onClick={() => handleLayoutChange('grid')}
               className={`rounded-md p-1.5 cursor-pointer transition-colors duration-150 ${
                 layout === 'grid'
-                  ? 'bg-[#efe9df] text-[#1f1b16] dark:bg-[#262421] dark:text-[#efe9de]'
-                  : 'text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de]'
+                  ? 'bg-raised text-ink'
+                  : 'text-ink-muted hover:text-ink'
               }`}
               aria-label="Grid view"
             >
@@ -214,8 +217,8 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
               onClick={() => handleLayoutChange('list')}
               className={`rounded-md p-1.5 cursor-pointer transition-colors duration-150 ${
                 layout === 'list'
-                  ? 'bg-[#efe9df] text-[#1f1b16] dark:bg-[#262421] dark:text-[#efe9de]'
-                  : 'text-[#7b7266] hover:text-[#1f1b16] dark:text-[#8a847a] dark:hover:text-[#efe9de]'
+                  ? 'bg-raised text-ink'
+                  : 'text-ink-muted hover:text-ink'
               }`}
               aria-label="List view"
             >
@@ -235,7 +238,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         <div className="flex flex-col sm:flex-row gap-2" data-tour="search-recall">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7b7266] dark:text-[#8a847a]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
               strokeWidth={1.5}
             />
             <input
@@ -244,7 +247,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search"
               aria-label="Search ideas"
-              className="h-10 w-full rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] pl-9 pr-3 text-sm text-[#1f1b16] dark:text-[#efe9de] placeholder:text-[#7b7266] dark:placeholder:text-[#8a847a] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
+              className="h-10 w-full rounded-lg border border-strong bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
           <Button variant="secondary" className="h-10 shrink-0" onClick={() => setRecallOpen(true)}>
@@ -258,7 +261,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             value={categoryId}
             onChange={(e) => setFilter('category', e.target.value)}
             aria-label="Filter by category"
-            className="h-9 rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
+            className={selectClass}
           >
             <option value="">All Categories</option>
             {categories.map((cat) => (
@@ -272,7 +275,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             value={tagId}
             onChange={(e) => setFilter('tag', e.target.value)}
             aria-label="Filter by tag"
-            className="h-9 rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
+            className={selectClass}
           >
             <option value="">All Tags</option>
             {tags.map((t) => (
@@ -286,7 +289,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             value={status}
             onChange={(e) => setFilter('status', e.target.value)}
             aria-label="Filter by status"
-            className="h-9 rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none"
+            className={selectClass}
           >
             <option value="">All Statuses</option>
             {IDEA_STATUSES.map((s) => (
@@ -300,7 +303,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             value={sortBy}
             onChange={(e) => setFilter('sort', e.target.value)}
             aria-label="Sort ideas"
-            className="h-9 rounded-lg border border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] bg-[#fdfbf7] dark:bg-[#1c1a18] px-3 text-xs font-medium text-[#1f1b16] dark:text-[#efe9de] focus:border-[#b45309] dark:focus:border-[#d97706] focus:outline-none ml-auto"
+            className={`${selectClass} ml-auto`}
           >
             <option value="updated_desc">Recently updated</option>
             <option value="created_desc">Recently created</option>
@@ -328,7 +331,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-32 rounded-[14px] border border-[rgba(31,27,22,0.08)] dark:border-[rgba(239,233,222,0.08)] bg-[#efe9df]/50 dark:bg-[#1c1a18]"
+              className="h-32 rounded-[16px] border border-hairline bg-card"
             />
           ))}
         </div>

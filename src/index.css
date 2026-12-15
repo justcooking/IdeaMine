@@ -1,19 +1,37 @@
 @import "tailwindcss";
-
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-card: var(--bg-card);
+  --color-raised: var(--bg-raised);
+  --color-hairline: var(--border-hairline);
+  --color-strong: var(--border-strong);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-pill: var(--accent-pill);
+  --color-danger: var(--danger);
+}
 
 @layer base {
   :root {
     --bg-canvas: #ededec;
     --bg-sidebar: #f6f6f5;
     --bg-surface: #ffffff;
+    --bg-card: #f6f6f5;
     --bg-raised: #e4e4e2;
     --border-hairline: rgba(20, 20, 20, 0.09);
+    --border-strong: rgba(20, 20, 20, 0.14);
     --text-primary: #141414;
     --text-secondary: #525252;
     --text-muted: #737373;
     --accent: #7c69ef;
     --accent-pill: #b4a7ff;
+    --danger: #dc2626;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -21,13 +39,16 @@
     --bg-canvas: #0e0e10;
     --bg-sidebar: #141416;
     --bg-surface: #18181b;
+    --bg-card: #161618;
     --bg-raised: #222226;
     --border-hairline: rgba(244, 244, 242, 0.09);
+    --border-strong: rgba(244, 244, 242, 0.14);
     --text-primary: #f4f4f2;
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
     --accent: #b4a7ff;
     --accent-pill: #b4a7ff;
+    --danger: #e5484d;
   }
 
   body {

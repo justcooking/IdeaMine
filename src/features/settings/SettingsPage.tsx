@@ -65,12 +65,11 @@ export function SettingsPage() {
         .update({ display_name: displayName.trim() || null })
         .eq('id', user.id);
 
-      if (error) {
-        showToast(error.message, 'error');
-      } else {
-        await refreshProfile();
-        showToast('Profile updated.', 'success');
-      }
+      if (error) throw error;
+      await refreshProfile();
+      showToast('Profile updated.', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to update profile.', 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -78,12 +77,11 @@ export function SettingsPage() {
 
   const handleThemeSelect = async (next: ThemePreference) => {
     setTheme(next);
-    if (user) {
-      await supabase
-        .from('profiles')
-        .update({ theme_preference: next })
-        .eq('id', user.id);
-    }
+    if (!user) return;
+    await supabase
+      .from('profiles')
+      .update({ theme_preference: next })
+      .eq('id', user.id);
   };
 
   const handleExport = async (format: 'json' | 'markdown') => {
@@ -106,8 +104,9 @@ export function SettingsPage() {
     setImporting(true);
     try {
       const res = await importVaultFile(user.id, file);
+      const skippedNote = res.skipped > 0 ? ` (${res.skipped} duplicate skipped)` : '';
       showToast(
-        `Imported ${res.ideas} ${res.ideas === 1 ? 'idea' : 'ideas'}, ${res.collections} collections, ${res.entries} entries, and ${res.relationships} links.`,
+        `Imported ${res.ideas} ${res.ideas === 1 ? 'idea' : 'ideas'}, ${res.collections} collections, ${res.entries} entries, and ${res.relationships} links${skippedNote}.`,
         'success'
       );
     } catch (err) {
@@ -152,18 +151,18 @@ export function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-[#1f1b16] dark:text-[#efe9de]">
+        <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
           Settings
         </h1>
-        <p className="mt-1 text-sm text-[#5e554a] dark:text-[#aaa398]">
+        <p className="mt-1 text-sm text-ink-secondary">
           Manage your vault appearance, profile, exports, and account
         </p>
       </div>
 
       {/* Appearance */}
-      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6">
-        <h2 className="text-sm font-medium">Appearance</h2>
-        <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
+      <section className="rounded-[16px] border border-hairline bg-card p-6">
+        <h2 className="text-sm font-medium text-ink">Appearance</h2>
+        <p className="mt-1 text-xs text-ink-muted">
           Choose how IdeaMine looks on this device
         </p>
         <div className="mt-4 grid grid-cols-3 gap-3">
@@ -175,8 +174,8 @@ export function SettingsPage() {
               className={cn(
                 'flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
                 theme === value
-                  ? 'border-[#b45309] bg-[#b45309]/10 text-[#92400e] dark:border-[#d97706] dark:bg-[#d97706]/15 dark:text-[#f59e0b]'
-                  : 'border-[rgba(31,27,22,0.1)] dark:border-[rgba(239,233,222,0.1)] text-[#5e554a] dark:text-[#aaa398] hover:bg-[#efe9df]/60 dark:hover:bg-[#262421]'
+                  ? 'border-accent bg-accent/10 text-accent'
+                  : 'border-strong text-ink-secondary hover:bg-raised'
               )}
             >
               <Icon className="h-4 w-4" strokeWidth={1.5} />
@@ -187,27 +186,27 @@ export function SettingsPage() {
       </section>
 
       {/* Profile */}
-      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6">
-        <h2 className="text-sm font-medium">Profile</h2>
+      <section className="rounded-[16px] border border-hairline bg-card p-6">
+        <h2 className="text-sm font-medium text-ink">Profile</h2>
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
           <Input label="Email" value={user?.email ?? ''} disabled />
           <Input
-            label="Display name"
+            label="Display Name"
+            placeholder="Your name"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="How your name appears in the vault"
           />
           <Button type="submit" loading={savingProfile}>
-            Save changes
+            Save Profile
           </Button>
         </form>
       </section>
 
       {/* Data Ownership: Export & Import */}
-      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
+      <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-medium">Data Ownership: Export &amp; Import</h2>
-          <p className="mt-1 text-xs text-[#7b7266] dark:text-[#8a847a]">
+          <h2 className="text-sm font-medium text-ink">Data Ownership: Export &amp; Import</h2>
+          <p className="mt-1 text-xs text-ink-muted">
             Export your entire IdeaMine vault or import an IdeaMine JSON backup (or Markdown note)
             to seamlessly restore categories, tags, collections, ideas, logs, decisions, references,
             and relationships.
@@ -249,12 +248,12 @@ export function SettingsPage() {
       </section>
 
       {/* Install App (PWA) */}
-      <section className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-3">
+      <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-3">
         <div className="flex items-center gap-2">
-          <Smartphone className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
-          <h2 className="text-sm font-medium">Install App</h2>
+          <Smartphone className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          <h2 className="text-sm font-medium text-ink">Install App</h2>
         </div>
-        <p className="text-xs text-[#7b7266] dark:text-[#8a847a]">
+        <p className="text-xs text-ink-muted">
           Install IdeaMine on your phone or desktop to open it like a native app and share links
           directly into your vault.
         </p>
@@ -264,7 +263,7 @@ export function SettingsPage() {
             <span>Install IdeaMine</span>
           </Button>
         ) : (
-          <p className="text-xs text-[#5e554a] dark:text-[#aaa398]">
+          <p className="text-xs text-ink-secondary">
             On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> in Safari. On
             Android/Chrome/Edge: use the <strong>Install</strong> option in your browser menu.
           </p>
@@ -272,12 +271,12 @@ export function SettingsPage() {
       </section>
 
       {/* Danger Zone */}
-      <section className="rounded-[16px] border border-[#dc2626]/25 bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 space-y-4">
+      <section className="rounded-[16px] border border-danger/25 bg-card p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-medium text-[#dc2626] dark:text-[#e5484d]">
+          <h2 className="text-sm font-medium text-danger">
             Delete Account
           </h2>
-          <p className="mt-1 text-xs text-[#5e554a] dark:text-[#aaa398]">
+          <p className="mt-1 text-xs text-ink-secondary">
             Permanently delete your account, all ideas, development logs, and private attachments.
             This action cannot be undone.
           </p>
@@ -299,9 +298,9 @@ export function SettingsPage() {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#5e554a] dark:text-[#aaa398]">
+          <p className="text-sm text-ink-secondary">
             Consider exporting your vault first. To confirm permanent deletion, type{' '}
-            <code className="font-mono-meta font-medium text-[#1f1b16] dark:text-[#efe9de]">
+            <code className="font-mono-meta font-medium text-ink">
               DELETE
             </code>{' '}
             below.

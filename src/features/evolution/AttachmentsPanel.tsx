@@ -63,10 +63,10 @@ export function AttachmentsPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
+    <section className="rounded-[16px] border border-hairline bg-card p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Paperclip className="h-4 w-4 text-zinc-400" />
+        <div className="flex items-center gap-2 text-sm font-medium text-ink">
+          <Paperclip className="h-4 w-4 text-ink-muted" strokeWidth={1.5} />
           <span>Attachments</span>
         </div>
         <input
@@ -88,7 +88,7 @@ export function AttachmentsPanel({
       </div>
 
       {attachments.length === 0 ? (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-ink-muted">
           No files attached (max 10 MB; images, PDF, Markdown, TXT, JSON, DOCX).
         </p>
       ) : (
@@ -96,24 +96,26 @@ export function AttachmentsPanel({
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 dark:border-zinc-800/80 px-3 py-2"
+              className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-surface px-3 py-2"
             >
               <button
                 type="button"
                 onClick={() => handleOpen(att)}
-                className="flex items-center gap-2 min-w-0 text-left hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                className="flex items-center gap-2 min-w-0 text-left text-ink hover:text-accent cursor-pointer"
               >
-                <FileText className="h-4 w-4 shrink-0 text-zinc-400" />
+                <FileText className="h-4 w-4 shrink-0 text-ink-muted" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{att.file_name}</p>
-                  <p className="text-[11px] text-zinc-400">{formatFileSize(att.file_size)}</p>
+                  <p className="font-mono-meta text-[11px] text-ink-muted">
+                    {formatFileSize(att.file_size)}
+                  </p>
                 </div>
               </button>
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleOpen(att)}
-                  className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                  className="rounded p-1 text-ink-muted hover:bg-raised hover:text-ink cursor-pointer"
                   aria-label={`Open ${att.file_name}`}
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -121,7 +123,7 @@ export function AttachmentsPanel({
                 <button
                   type="button"
                   onClick={() => handleDelete(att)}
-                  className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 cursor-pointer"
+                  className="rounded p-1 text-ink-muted hover:bg-danger/10 hover:text-danger cursor-pointer"
                   aria-label={`Delete ${att.file_name}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />

@@ -15,10 +15,10 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Input } from '../../components/ui/Input';
 
 const COLOR_PRESETS = [
+  '#7c69ef',
   '#3b82f6',
   '#06b6d4',
   '#8b5cf6',
-  '#6366f1',
   '#10b981',
   '#14b8a6',
   '#f59e0b',
@@ -35,12 +35,12 @@ export function CategoriesPage() {
   const [loading, setLoading] = useState(true);
 
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState('#10b981');
+  const [newColor, setNewColor] = useState('#7c69ef');
   const [creating, setCreating] = useState(false);
 
   const [editing, setEditing] = useState<Category | null>(null);
   const [editName, setEditName] = useState('');
-  const [editColor, setEditColor] = useState('#3b82f6');
+  const [editColor, setEditColor] = useState('#7c69ef');
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [deletingTarget, setDeletingTarget] = useState<Category | null>(null);
@@ -80,7 +80,7 @@ export function CategoriesPage() {
   const openEdit = (cat: Category) => {
     setEditing(cat);
     setEditName(cat.name);
-    setEditColor(cat.color || '#3b82f6');
+    setEditColor(cat.color || '#7c69ef');
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -120,28 +120,30 @@ export function CategoriesPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Categories</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Classify ideas across Tech, Islamic, Research, and any custom domains you add.
+        <h1 className="font-editorial text-[28px] leading-[1.15] font-normal text-ink">
+          Categories
+        </h1>
+        <p className="mt-1 text-sm text-ink-secondary">
+          Classify ideas across Tech, Research, and any custom domains you add
         </p>
       </div>
 
       {/* Create Custom Category */}
       <form
         onSubmit={handleCreate}
-        className="flex flex-col sm:flex-row sm:items-end gap-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4"
+        className="flex flex-col sm:flex-row sm:items-end gap-3 rounded-[16px] border border-hairline bg-card p-4"
       >
         <div className="flex-1">
           <Input
             label="New Category"
-            placeholder="e.g., Islamic Reflections, Hardware, Book Notes..."
+            placeholder="e.g., Hardware, Book Notes, Side Projects..."
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             required
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Color</span>
+          <span className="text-xs font-medium text-ink-secondary">Color</span>
           <div className="flex items-center gap-1.5 h-10">
             {COLOR_PRESETS.map((c) => (
               <button
@@ -149,7 +151,7 @@ export function CategoriesPage() {
                 type="button"
                 onClick={() => setNewColor(c)}
                 className={`h-6 w-6 rounded-full cursor-pointer transition-transform ${
-                  newColor === c ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-zinc-100 scale-110' : ''
+                  newColor === c ? 'ring-2 ring-offset-2 ring-ink scale-110' : ''
                 }`}
                 style={{ backgroundColor: c }}
                 aria-label={`Select color ${c}`}
@@ -158,7 +160,7 @@ export function CategoriesPage() {
           </div>
         </div>
         <Button type="submit" loading={creating} className="h-10">
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           <span>Add Category</span>
         </Button>
       </form>
@@ -168,7 +170,7 @@ export function CategoriesPage() {
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-20 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900"
+              className="h-20 rounded-[16px] border border-hairline bg-card"
             />
           ))}
         </div>
@@ -183,7 +185,7 @@ export function CategoriesPage() {
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="flex items-center justify-between rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3.5"
+              className="flex items-center justify-between rounded-[16px] border border-hairline bg-card px-4 py-3.5"
             >
               <Link
                 to={`/ideas?category=${cat.id}`}
@@ -194,21 +196,21 @@ export function CategoriesPage() {
                   style={{ backgroundColor: cat.color || '#64748b' }}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                  <p className="truncate text-sm font-medium text-ink group-hover:text-accent">
                     {cat.name}
                   </p>
                   {cat.is_default && (
-                    <span className="text-[11px] text-zinc-400">Default</span>
+                    <span className="text-[11px] text-ink-muted">Default</span>
                   )}
                 </div>
-                <ArrowRight className="h-3.5 w-3.5 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
+                <ArrowRight className="h-3.5 w-3.5 text-ink-muted opacity-0 group-hover:opacity-100 transition-opacity ml-1" />
               </Link>
 
               <div className="flex items-center gap-1 ml-2">
                 <button
                   type="button"
                   onClick={() => openEdit(cat)}
-                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                  className="rounded-lg p-1.5 text-ink-muted hover:bg-raised hover:text-ink cursor-pointer"
                   aria-label={`Rename ${cat.name}`}
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -216,7 +218,7 @@ export function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setDeletingTarget(cat)}
-                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 cursor-pointer"
+                  className="rounded-lg p-1.5 text-ink-muted hover:bg-danger/10 hover:text-danger cursor-pointer"
                   aria-label={`Delete ${cat.name}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -248,7 +250,7 @@ export function CategoriesPage() {
                 type="button"
                 onClick={() => setEditColor(c)}
                 className={`h-6 w-6 rounded-full cursor-pointer ${
-                  editColor === c ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-zinc-100' : ''
+                  editColor === c ? 'ring-2 ring-offset-2 ring-ink' : ''
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -273,7 +275,7 @@ export function CategoriesPage() {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
+          <p className="text-sm text-ink-secondary">
             Delete <strong>{deletingTarget?.name}</strong>? Your ideas in this category will{' '}
             <strong>not</strong> be deleted—they will simply become uncategorised.
           </p>
