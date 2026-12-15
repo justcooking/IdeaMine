@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { GitFork, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, GitFork, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useToast } from '../../app/providers';
 import {
   listGraphData,
   type GraphEdge,
   type GraphNode,
 } from '../../services/relationships.service';
+import { Badge, StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 
@@ -102,6 +103,7 @@ export function RelationshipGraphPage() {
   const [loading, setLoading] = useState(true);
   const [connectedOnly, setConnectedOnly] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState<{ pointerId: number; x: number; y: number } | null>(
@@ -145,8 +147,24 @@ export function RelationshipGraphPage() {
     [positioned]
   );
 
+  const neighborsMap = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const e of edges) {
+      if (!map.has(e.source)) map.set(e.source, new Set());
+      if (!map.has(e.target)) map.set(e.target, new Set());
+      map.get(e.source)!.add(e.target);
+      map.get(e.target)!.add(e.source);
+    }
+    return map;
+  }, [edges]);
+
+  const activeId = hoveredId ?? selectedId;
+  const activeNode = activeId ? posMap.get(activeId) ?? null : null;
+  const activeNeighbors = activeId ? neighborsMap.get(activeId) ?? null : null;
+
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if ((e.target as HTMLElement).closest('g[data-node]')) return;
+    if (selectedId) setSelectedId(null);
     e.currentTarget.setPointerCapture(e.pointerId);
     setDragging({ pointerId: e.pointerId, x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
@@ -169,6 +187,27 @@ export function RelationshipGraphPage() {
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.12 : -0.12;
     setZoom((z) => Math.max(0.5, Math.min(2.4, Number((z + delta).toFixed(2)))));
+  };
+
+  const handleNodePointerDown = (e: React.PointerEvent<SVGGElement>, nodeId: string) => {
+    e.stopPropagation();
+    if (e.pointerType === 'touch') {
+      if (selectedId === nodeId) {
+        navigate(`/ideas/${nodeId}`);
+      } else {
+        setSelectedId(nodeId);
+      }
+    }
+  };
+
+  const handleNodeClick = (e: React.MouseEvent<SVGGElement>, nodeId: string) => {
+    e.stopPropagation();
+    // Touch taps are handled in handleNodePointerDown so first tap previews and second opens
+    if (selectedId === nodeId) {
+      navigate(`/ideas/${nodeId}`);
+      return;
+    }
+    navigate(`/ideas/${nodeId}`);
   };
 
   return (
@@ -213,6 +252,7 @@ export function RelationshipGraphPage() {
             onClick={() => {
               setZoom(1);
               setPan({ x: 0, y: 0 });
+              setSelectedId(null);
             }}
             aria-label="Reset view"
           >
@@ -237,7 +277,7 @@ export function RelationshipGraphPage() {
           }
         />
       ) : (
-        <div className="rounded-[16px] border border-hairline bg-card overflow-hidden">
+        <div className="relative rounded-[16px] border border-hairline bg-card overflow-hidden">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="w-full h-[60dvh] min-h-[360px] sm:h-[540px] cursor-grab active:cursor-grabbing select-none touch-none"
@@ -254,7 +294,8 @@ export function RelationshipGraphPage() {
                 const tgt = posMap.get(edge.target);
                 if (!src || !tgt) return null;
                 const highlighted =
-                  hoveredId === src.id || hoveredId === tgt.id;
+                  activeId !== null && (activeId === src.id || activeId === tgt.id);
+                const dimmed = activeId !== null && !highlighted;
                 return (
                   <line
                     key={edge.id}
@@ -263,15 +304,18 @@ export function RelationshipGraphPage() {
                     x2={tgt.x}
                     y2={tgt.y}
                     stroke={highlighted ? 'var(--accent)' : 'currentColor'}
-                    strokeOpacity={highlighted ? 0.85 : 0.16}
+                    strokeOpacity={highlighted ? 0.85 : dimmed ? 0.05 : 0.16}
                     strokeWidth={highlighted ? 2 : 1.25}
+                    className="transition-[stroke-opacity,stroke-width] duration-150"
                   />
                 );
               })}
 
               {/* Nodes */}
               {positioned.map((node) => {
-                const isHovered = hoveredId === node.id;
+                const isActive = activeId === node.id;
+                const isNeighbor = Boolean(activeNeighbors?.has(node.id));
+                const isDimmed = activeId !== null && !isActive && !isNeighbor;
                 const radius = Math.min(16, 8 + node.degree * 2);
                 const fill = node.category?.color || 'var(--accent)';
 
@@ -280,15 +324,25 @@ export function RelationshipGraphPage() {
                     key={node.id}
                     data-node="true"
                     transform={`translate(${node.x}, ${node.y})`}
-                    onClick={() => navigate(`/ideas/${node.id}`)}
+                    onPointerDown={(e) => handleNodePointerDown(e, node.id)}
+                    onClick={(e) => handleNodeClick(e, node.id)}
                     onMouseEnter={() => setHoveredId(node.id)}
                     onMouseLeave={() => setHoveredId(null)}
-                    className="cursor-pointer"
+                    style={{ opacity: isDimmed ? 0.2 : 1 }}
+                    className="cursor-pointer transition-opacity duration-150"
                   >
+                    {isActive && (
+                      <circle
+                        r={radius + 8}
+                        fill={fill}
+                        fillOpacity={0.18}
+                        className="pointer-events-none"
+                      />
+                    )}
                     <circle
-                      r={radius + (isHovered ? 3 : 0)}
+                      r={radius + (isActive ? 3 : 0)}
                       fill={fill}
-                      fillOpacity={isHovered ? 1 : 0.85}
+                      fillOpacity={isActive || isNeighbor ? 1 : 0.85}
                       stroke="var(--bg-card)"
                       strokeWidth={2}
                     />
@@ -306,6 +360,72 @@ export function RelationshipGraphPage() {
               })}
             </g>
           </svg>
+
+          {/* Focus Preview Card */}
+          {activeNode && (
+            <div
+              className={`absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 rounded-[14px] border border-strong bg-surface/95 backdrop-blur-md p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] space-y-2 ${
+                selectedId ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-editorial text-base font-medium leading-snug text-ink line-clamp-2">
+                  {activeNode.title}
+                </h3>
+                {selectedId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(null)}
+                    className="rounded-md p-1 text-ink-muted hover:bg-raised hover:text-ink cursor-pointer shrink-0"
+                    aria-label="Close preview"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {activeNode.description && (
+                <p className="text-xs text-ink-secondary line-clamp-2 leading-relaxed">
+                  {activeNode.description}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeNode.category && (
+                  <Badge colorDot={activeNode.category.color}>
+                    {activeNode.category.name}
+                  </Badge>
+                )}
+                {activeNode.status && <StatusBadge status={activeNode.status} />}
+                {activeNode.tags.slice(0, 3).map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="rounded-md bg-raised px-1.5 py-0.5 text-[11px] text-ink-secondary"
+                  >
+                    #{tag.name}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t border-hairline text-[11px] text-ink-muted">
+                <span className="font-mono-meta">
+                  {activeNode.degree}{' '}
+                  {activeNode.degree === 1 ? 'connection' : 'connections'}
+                </span>
+                {selectedId ? (
+                  <Link
+                    to={`/ideas/${activeNode.id}`}
+                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                  >
+                    <span>Open idea</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                ) : (
+                  <span>Click node to open</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

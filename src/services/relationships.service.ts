@@ -14,8 +14,11 @@ export interface RelatedIdeaItem {
 export interface GraphNode {
   id: string;
   title: string;
+  description: string | null;
+  status: IdeaStatus | null;
   is_favourite: boolean;
   category: Pick<Category, 'id' | 'name' | 'color'> | null;
+  tags: Array<{ id: string; name: string }>;
 }
 
 export interface GraphEdge {
@@ -103,7 +106,9 @@ export async function listGraphData(): Promise<{
   const [ideasRes, relsRes] = await Promise.all([
     supabase
       .from('ideas')
-      .select('id, title, is_favourite, category:categories(id, name, color)')
+      .select(
+        'id, title, description, status, is_favourite, category:categories(id, name, color), idea_tags(tag:tags(id, name))'
+      )
       .is('deleted_at', null)
       .eq('is_archived', false),
     supabase.from('idea_relationships').select('id, idea_a_id, idea_b_id'),
@@ -112,7 +117,18 @@ export async function listGraphData(): Promise<{
   if (ideasRes.error) throw new Error(ideasRes.error.message);
   if (relsRes.error) throw new Error(relsRes.error.message);
 
-  const nodes = (ideasRes.data ?? []) as unknown as GraphNode[];
+  type RawGraphIdea = Omit<GraphNode, 'tags'> & {
+    idea_tags?: Array<{ tag: { id: string; name: string } | null }>;
+  };
+
+  const nodes: GraphNode[] = ((ideasRes.data ?? []) as unknown as RawGraphIdea[]).map(
+    ({ idea_tags, ...rest }) => ({
+      ...rest,
+      tags: (idea_tags ?? [])
+        .map((t) => t.tag)
+        .filter((t): t is { id: string; name: string } => Boolean(t)),
+    })
+  );
   const nodeIds = new Set(nodes.map((n) => n.id));
 
   const edges: GraphEdge[] = ((relsRes.data ?? []) as Array<{
