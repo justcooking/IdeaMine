@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Download,
+  Fingerprint,
   Monitor,
   Moon,
+  RefreshCw,
   Smartphone,
   Sun,
   Trash2,
@@ -13,6 +15,14 @@ import {
 import { useAuth, useTheme, useToast } from '../../app/providers';
 import { usePwaInstall } from '../../app/pwaInstall';
 import { supabase } from '../../lib/supabase';
+import {
+  getNativePendingSyncCount,
+  isNativeAndroidApp,
+  isNativeBiometricAvailable,
+  isNativeBiometricLockEnabled,
+  setNativeBiometricLockEnabled,
+  triggerNativeSync,
+} from '../../lib/nativeBridge';
 import { exportFullVault } from '../../services/export.service';
 import { importVaultFile } from '../../services/import.service';
 import { cn } from '../../lib/utils';
@@ -28,6 +38,15 @@ export function SettingsPage() {
   const { canInstall, isInstalled, installing, promptInstall } = usePwaInstall();
   const navigate = useNavigate();
 
+  const nativeApp = isNativeAndroidApp();
+  const biometricAvailable = nativeApp && isNativeBiometricAvailable();
+  const [biometricEnabled, setBiometricEnabled] = useState<boolean>(() =>
+    nativeApp ? isNativeBiometricLockEnabled() : false
+  );
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() =>
+    nativeApp ? getNativePendingSyncCount() : 0
+  );
+
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [exporting, setExporting] = useState<'json' | 'markdown' | null>(null);
@@ -37,6 +56,24 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  const handleToggleBiometric = () => {
+    const next = !biometricEnabled;
+    setNativeBiometricLockEnabled(next);
+    setBiometricEnabled(next);
+    showToast(
+      next ? 'Biometric vault lock enabled.' : 'Biometric vault lock disabled.',
+      'success'
+    );
+  };
+
+  const handleNativeSync = () => {
+    triggerNativeSync();
+    window.setTimeout(() => {
+      setPendingSyncCount(getNativePendingSyncCount());
+    }, 800);
+    showToast('Syncing offline ideas...', 'info');
+  };
 
   const handleInstallApp = async () => {
     const outcome = await promptInstall();
@@ -175,6 +212,59 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {/* Native Android App Controls */}
+      {nativeApp && (
+        <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Fingerprint className="h-4 w-4 text-accent" strokeWidth={1.5} />
+            <h2 className="text-sm font-medium text-ink">Android Vault Security &amp; Sync</h2>
+          </div>
+
+          {biometricAvailable && (
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-hairline bg-surface px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-ink">Biometric Vault Lock</p>
+                <p className="text-xs text-ink-muted">
+                  Require fingerprint, face, or device PIN when returning to IdeaMine
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={biometricEnabled}
+                onClick={handleToggleBiometric}
+                className={cn(
+                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer',
+                  biometricEnabled ? 'bg-accent' : 'bg-raised'
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    biometricEnabled ? 'translate-x-6' : 'translate-x-1'
+                  )}
+                />
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-hairline bg-surface px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-ink">Offline Capture Outbox</p>
+              <p className="text-xs text-ink-muted">
+                {pendingSyncCount === 0
+                  ? 'All widget and share-sheet captures are synced.'
+                  : `${pendingSyncCount} offline ${pendingSyncCount === 1 ? 'idea' : 'ideas'} waiting to sync.`}
+              </p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={handleNativeSync}>
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Sync Now</span>
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Profile */}
       <section className="rounded-[16px] border border-hairline bg-card p-6">
         <h2 className="text-sm font-medium text-ink">Profile</h2>
@@ -237,33 +327,35 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* Install App (PWA) */}
-      <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-3">
-        <div className="flex items-center gap-2">
-          <Smartphone className="h-4 w-4 text-accent" strokeWidth={1.5} />
-          <h2 className="text-sm font-medium text-ink">Install App</h2>
-        </div>
-        <p className="text-xs text-ink-muted">
-          Install IdeaMine on your phone or desktop to open it like a native app and share links
-          directly into your vault.
-        </p>
-        {isInstalled ? (
-          <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
-            <span>IdeaMine is installed on this device</span>
+      {/* Install App (PWA) - hidden inside native Android shell */}
+      {!nativeApp && (
+        <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4 text-accent" strokeWidth={1.5} />
+            <h2 className="text-sm font-medium text-ink">Install App</h2>
           </div>
-        ) : canInstall ? (
-          <Button variant="secondary" loading={installing} onClick={handleInstallApp}>
-            <Smartphone className="h-4 w-4" strokeWidth={1.5} />
-            <span>Install IdeaMine</span>
-          </Button>
-        ) : (
-          <p className="text-xs text-ink-secondary">
-            On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> in Safari. On
-            Android/Chrome/Edge: use the <strong>Install</strong> option in your browser menu.
+          <p className="text-xs text-ink-muted">
+            Install IdeaMine on your phone or desktop to open it like a native app and share links
+            directly into your vault.
           </p>
-        )}
-      </section>
+          {isInstalled ? (
+            <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
+              <span>IdeaMine is installed on this device</span>
+            </div>
+          ) : canInstall ? (
+            <Button variant="secondary" loading={installing} onClick={handleInstallApp}>
+              <Smartphone className="h-4 w-4" strokeWidth={1.5} />
+              <span>Install IdeaMine</span>
+            </Button>
+          ) : (
+            <p className="text-xs text-ink-secondary">
+              On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> in Safari. On
+              Android/Chrome/Edge: use the <strong>Install</strong> option in your browser menu.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Danger Zone */}
       <section className="rounded-[16px] border border-danger/25 bg-card p-6 space-y-4">

@@ -1,6 +1,7 @@
 import { Download, Gem, X } from 'lucide-react';
 import { usePwaInstall } from '../../app/pwaInstall';
 import { useToast } from '../../app/providers';
+import { isNativeAndroidApp } from '../../lib/nativeBridge';
 import { Button } from './Button';
 
 export function InstallPromptBanner() {
@@ -8,7 +9,7 @@ export function InstallPromptBanner() {
     usePwaInstall();
   const { showToast } = useToast();
 
-  if (!canInstall || isDismissed) return null;
+  if (isNativeAndroidApp() || !canInstall || isDismissed) return null;
 
   const handleInstall = async () => {
     const outcome = await promptInstall();

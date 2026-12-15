@@ -2,16 +2,17 @@
 // Set ALLOWED_ORIGINS as a comma-separated secret in production, e.g.:
 //   supabase secrets set ALLOWED_ORIGINS=https://ideamine.vercel.app,https://ideamine.nejadihsan.me
 
-const DEV_ORIGINS = new Set([
+const BUILTIN_ORIGINS = new Set([
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
+  'https://appassets.androidplatform.net', // IdeaMine bundled Android app WebViewAssetLoader
 ]);
 
 function isOriginAllowed(origin: string | null): boolean {
   if (!origin) return true; // Non-browser / server-to-server calls
-  if (DEV_ORIGINS.has(origin)) return true;
+  if (BUILTIN_ORIGINS.has(origin)) return true;
 
   const configured = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
     .split(',')

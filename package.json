@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:android": "npm run build && node scripts/sync-android-www.mjs",
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",

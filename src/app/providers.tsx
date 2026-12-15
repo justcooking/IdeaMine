@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { clearNativeAuth, syncNativeAuth } from '../lib/nativeBridge';
 import type { Profile, ThemePreference } from '../types/domain';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
@@ -201,6 +202,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(data.session);
       if (data.session?.user) {
         fetchProfile(data.session.user.id);
+        syncNativeAuth(
+          data.session.access_token,
+          data.session.refresh_token,
+          data.session.user.id
+        );
+      } else {
+        clearNativeAuth();
       }
       setLoading(false);
     });
@@ -209,8 +217,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(nextSession);
       if (nextSession?.user) {
         fetchProfile(nextSession.user.id);
+        syncNativeAuth(
+          nextSession.access_token,
+          nextSession.refresh_token,
+          nextSession.user.id
+        );
       } else {
         setProfile(null);
+        clearNativeAuth();
       }
     });
 
@@ -244,6 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    clearNativeAuth();
     setSession(null);
     setProfile(null);
   }, []);
