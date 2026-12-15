@@ -1,7 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Monitor, Moon, Smartphone, Sun, Trash2, Upload } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  Monitor,
+  Moon,
+  Smartphone,
+  Sun,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useAuth, useTheme, useToast } from '../../app/providers';
+import { usePwaInstall } from '../../app/pwaInstall';
 import { supabase } from '../../lib/supabase';
 import { exportFullVault } from '../../services/export.service';
 import { importVaultFile } from '../../services/import.service';
@@ -15,6 +25,7 @@ export function SettingsPage() {
   const { user, profile, refreshProfile, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
+  const { canInstall, isInstalled, installing, promptInstall } = usePwaInstall();
   const navigate = useNavigate();
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
@@ -26,31 +37,10 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<{
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-  } | null>(null);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(
-        e as unknown as {
-          prompt: () => Promise<void>;
-          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-        }
-      );
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
 
   const handleInstallApp = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
+    const outcome = await promptInstall();
     if (outcome === 'accepted') {
-      setInstallPrompt(null);
       showToast('IdeaMine installed.', 'success');
     }
   };
@@ -257,8 +247,13 @@ export function SettingsPage() {
           Install IdeaMine on your phone or desktop to open it like a native app and share links
           directly into your vault.
         </p>
-        {installPrompt ? (
-          <Button variant="secondary" onClick={handleInstallApp}>
+        {isInstalled ? (
+          <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink">
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
+            <span>IdeaMine is installed on this device</span>
+          </div>
+        ) : canInstall ? (
+          <Button variant="secondary" loading={installing} onClick={handleInstallApp}>
             <Smartphone className="h-4 w-4" strokeWidth={1.5} />
             <span>Install IdeaMine</span>
           </Button>
