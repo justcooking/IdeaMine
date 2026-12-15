@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth, useToast } from '../../app/providers';
-import { createIdea, listCategories } from '../../services/ideas.service';
+import { createIdea } from '../../services/ideas.service';
+import { listCategories } from '../../services/organisation.service';
 import { IDEA_STATUSES, type Category, type Idea, type IdeaStatus } from '../../types/domain';
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
