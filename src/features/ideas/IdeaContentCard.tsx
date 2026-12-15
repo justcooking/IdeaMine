@@ -1,3 +1,4 @@
+import React from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { IDEA_STATUSES, type Category, type Idea, type IdeaStatus } from '../../types/domain';
 import { formatFullDate } from '../../lib/utils';
@@ -21,6 +22,7 @@ interface IdeaContentCardProps {
   onContentChange: (json: Record<string, unknown>, text: string) => void;
   onCategoryChange: (value: string) => void;
   onStatusChange: (value: IdeaStatus | '') => void;
+  onRequestEdit?: () => void;
 }
 
 export function IdeaContentCard({
@@ -38,9 +40,17 @@ export function IdeaContentCard({
   onContentChange,
   onCategoryChange,
   onStatusChange,
+  onRequestEdit,
 }: IdeaContentCardProps) {
   const selectClass =
     'h-10 rounded-lg border border-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none';
+
+  const handleReadAreaClick = (e: React.MouseEvent) => {
+    if (!onRequestEdit) return;
+    if ((e.target as HTMLElement).closest('a, button')) return;
+    if (window.getSelection()?.toString()) return;
+    onRequestEdit();
+  };
 
   return (
     <article className="rounded-[16px] border border-hairline bg-card p-6 sm:p-8 space-y-6">
@@ -126,7 +136,11 @@ export function IdeaContentCard({
               {idea.is_archived && <Badge>Archived</Badge>}
             </div>
 
-            <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+            <h1
+              onClick={handleReadAreaClick}
+              title={onRequestEdit ? 'Click to edit (E)' : undefined}
+              className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-ink cursor-text hover:text-accent/90 transition-colors"
+            >
               {idea.title}
             </h1>
 
@@ -142,7 +156,11 @@ export function IdeaContentCard({
             </div>
           </header>
 
-          <section className="space-y-5">
+          <section
+            onClick={handleReadAreaClick}
+            title={onRequestEdit ? 'Click to edit (E)' : undefined}
+            className="space-y-5 cursor-text"
+          >
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-ink-muted">
                 Description

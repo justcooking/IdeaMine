@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
   Download,
+  MoreHorizontal,
   Pencil,
   Save,
   Star,
@@ -57,10 +58,22 @@ import { IdeaContentCard } from './IdeaContentCard';
 import { IdeaOrganisationPanels } from './IdeaOrganisationPanels';
 import { useIdeaAutoSave } from './useIdeaAutoSave';
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable
+  );
+}
+
 export function IdeaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const [idea, setIdea] = useState<Idea | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -74,6 +87,7 @@ export function IdeaDetailPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -162,7 +176,19 @@ export function IdeaDetailPage() {
     loadData();
   }, [loadData]);
 
-  const handleSave = async () => {
+  // Close overflow menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuOpen]);
+
+  const handleSave = useCallback(async () => {
     if (!idea) return;
     if (!title.trim()) {
       showToast('Title cannot be empty.', 'error');
@@ -189,7 +215,65 @@ export function IdeaDetailPage() {
     } finally {
       setSaving(false);
     }
-  };
+  }, [
+    idea,
+    title,
+    description,
+    contentJson,
+    contentText,
+    categoryId,
+    status,
+    resetAutoSave,
+    syncForm,
+    showToast,
+  ]);
+
+  const handleExitEdit = useCallback(() => {
+    if (!idea) return;
+    resetAutoSave();
+    syncForm(idea);
+    setEditing(false);
+  }, [idea, resetAutoSave, syncForm]);
+
+  // Keyboard shortcuts: E to edit, Cmd/Ctrl+S to save, Esc to close menu or exit edit
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (deleteDialogOpen) return;
+
+      if (e.key === 'Escape') {
+        if (menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
+        if (editing) {
+          e.preventDefault();
+          handleExitEdit();
+        }
+        return;
+      }
+
+      if (editing && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleSave();
+        return;
+      }
+
+      if (
+        !editing &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'e' &&
+        !isEditableTarget(e.target)
+      ) {
+        e.preventDefault();
+        setEditing(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editing, menuOpen, deleteDialogOpen, handleSave, handleExitEdit]);
 
   const handleToggleFavourite = async () => {
     if (!idea) return;
@@ -203,6 +287,7 @@ export function IdeaDetailPage() {
 
   const handleToggleArchive = async () => {
     if (!idea) return;
+    setMenuOpen(false);
     const nextArchived = !idea.is_archived;
     try {
       const updated = await updateIdea(idea.id, { is_archived: nextArchived });
@@ -242,8 +327,8 @@ export function IdeaDetailPage() {
   if (loading) {
     return (
       <div className="max-w-3xl space-y-4">
-        <div className="h-8 w-40 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-64 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900" />
+        <div className="h-8 w-40 animate-pulse rounded-lg bg-raised" />
+        <div className="h-64 animate-pulse rounded-[16px] border border-hairline bg-card" />
       </div>
     );
   }
@@ -253,14 +338,14 @@ export function IdeaDetailPage() {
       <div className="max-w-2xl space-y-4">
         <Link
           to="/ideas"
-          className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-ink transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           <span>Back to All Ideas</span>
         </Link>
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center">
-          <h1 className="text-lg font-semibold">Idea not found</h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-[16px] border border-hairline bg-card p-8 text-center">
+          <h1 className="font-editorial text-lg font-medium text-ink">Idea not found</h1>
+          <p className="mt-1 text-sm text-ink-secondary">
             This idea may have been deleted or you don&apos;t have access to it.
           </p>
         </div>
@@ -273,13 +358,13 @@ export function IdeaDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/ideas"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           <span>Back to Ideas</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -289,21 +374,29 @@ export function IdeaDetailPage() {
             <Star
               className={cn(
                 'h-4 w-4',
-                idea.is_favourite ? 'fill-amber-500 text-amber-500' : 'text-zinc-400'
+                idea.is_favourite ? 'fill-accent text-accent' : 'text-ink-muted'
               )}
+              strokeWidth={1.5}
             />
-            <span>{idea.is_favourite ? 'Favourited' : 'Favourite'}</span>
+            <span className="hidden sm:inline">
+              {idea.is_favourite ? 'Favourited' : 'Favourite'}
+            </span>
           </Button>
 
           {!editing ? (
-            <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-              <Pencil className="h-3.5 w-3.5" />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setEditing(true)}
+              title="Edit idea (E)"
+            >
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Edit</span>
             </Button>
           ) : (
             <>
               {autoSaveState !== 'idle' && (
-                <span className="font-mono-meta text-[11px] text-[#737373] dark:text-[#a1a1aa] px-1">
+                <span className="font-mono-meta text-[11px] text-ink-muted px-1">
                   {autoSaveState === 'saving' && 'Saving...'}
                   {autoSaveState === 'saved' && 'Saved'}
                   {autoSaveState === 'offline' && 'Draft saved locally'}
@@ -312,79 +405,116 @@ export function IdeaDetailPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  resetAutoSave();
-                  syncForm(idea);
-                  setEditing(false);
-                }}
+                onClick={handleExitEdit}
+                title="Exit edit mode (Esc)"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>Done</span>
               </Button>
-              <Button size="sm" loading={saving} onClick={handleSave}>
-                <Save className="h-3.5 w-3.5" />
+              <Button
+                size="sm"
+                loading={saving}
+                onClick={handleSave}
+                title="Save changes (Ctrl/⌘ + S)"
+              >
+                <Save className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>Save</span>
               </Button>
             </>
           )}
 
-          <Button variant="ghost" size="sm" onClick={handleToggleArchive}>
-            {idea.is_archived ? (
-              <>
-                <ArchiveRestore className="h-4 w-4" />
-                <span>Unarchive</span>
-              </>
-            ) : (
-              <>
-                <Archive className="h-4 w-4" />
-                <span>Archive</span>
-              </>
+          {/* Overflow actions menu */}
+          <div className="relative" ref={menuRef}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="More actions"
+              title="More actions"
+              className="px-2"
+            >
+              <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-1.5 z-30 w-48 rounded-xl border border-strong bg-surface p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleToggleArchive}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-raised transition-colors cursor-pointer"
+                >
+                  {idea.is_archived ? (
+                    <>
+                      <ArchiveRestore className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                      <span>Unarchive</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                      <span>Archive</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    exportSingleIdea(idea, 'markdown').catch((err) =>
+                      showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
+                    );
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-raised transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                  <span>Export Markdown</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    exportSingleIdea(idea, 'json').catch((err) =>
+                      showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
+                    );
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-raised transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
+                  <span>Export JSON</span>
+                </button>
+
+                <div className="my-1 border-t border-hairline" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleteDialogOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-danger hover:bg-danger/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>Delete</span>
+                </button>
+              </div>
             )}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              exportSingleIdea(idea, 'markdown').catch((err) =>
-                showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
-              )
-            }
-            title="Export as Markdown"
-          >
-            <Download className="h-4 w-4" strokeWidth={1.5} />
-            <span>MD</span>
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              exportSingleIdea(idea, 'json').catch((err) =>
-                showToast(err instanceof Error ? err.message : 'Export failed.', 'error')
-              )
-            }
-            title="Export as JSON"
-          >
-            <Download className="h-4 w-4" strokeWidth={1.5} />
-            <span>JSON</span>
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-            onClick={() => setDeleteDialogOpen(true)}
-          >
-            <Trash2 className="h-4 w-4" />
-            <span>Delete</span>
-          </Button>
+          </div>
         </div>
       </div>
 
       {pendingDraft && !editing && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[14px] border border-[#7c69ef]/30 bg-[#b4a7ff]/15 px-4 py-3 text-xs">
-          <p className="text-[#141414] dark:text-[#f4f4f2]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[14px] border border-accent/30 bg-accent/10 px-4 py-3 text-xs">
+          <p className="text-ink">
             An unsaved local draft from{' '}
             <span className="font-mono-meta">{formatFullDate(pendingDraft.savedAt)}</span> was
             found on this device.
@@ -428,6 +558,7 @@ export function IdeaDetailPage() {
         onContentChange={handleContentChange}
         onCategoryChange={setCategoryId}
         onStatusChange={setStatus}
+        onRequestEdit={() => setEditing(true)}
       />
 
       <IdeaOrganisationPanels
@@ -479,9 +610,9 @@ export function IdeaDetailPage() {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
-            You can move <strong>{idea.title}</strong> to trash (recoverable in the database) or
-            permanently delete it right away.
+          <p className="text-sm text-ink-secondary">
+            You can move <strong className="text-ink">{idea.title}</strong> to trash (recoverable
+            anytime from Trash) or permanently delete it right away.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => setDeleteDialogOpen(false)}>
