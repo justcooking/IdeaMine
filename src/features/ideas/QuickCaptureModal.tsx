@@ -1,8 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { useAuth, useToast } from '../../app/providers';
 import { createIdea } from '../../services/ideas.service';
-import { listCategories } from '../../services/organisation.service';
-import { IDEA_STATUSES, type Category, type Idea, type IdeaStatus } from '../../types/domain';
+import {
+  addTagToIdea,
+  createTag,
+  listCategories,
+  listTags,
+} from '../../services/organisation.service';
+import {
+  IDEA_STATUSES,
+  type Category,
+  type Idea,
+  type IdeaStatus,
+  type Tag,
+} from '../../types/domain';
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -16,6 +28,10 @@ interface QuickCaptureModalProps {
     description?: string;
     contentText?: string;
   } | null;
+}
+
+function normalizeTagName(raw: string): string {
+  return raw.trim().replace(/^#+/, '').trim();
 }
 
 export function QuickCaptureModal({
@@ -33,7 +49,10 @@ export function QuickCaptureModal({
   const [contentText, setContentText] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,10 +65,13 @@ export function QuickCaptureModal({
       if (initialDraft.contentText) setContentText(initialDraft.contentText);
     }
     window.setTimeout(() => titleRef.current?.focus(), 40);
-    listCategories()
-      .then(setCategories)
+    Promise.all([listCategories(), listTags()])
+      .then(([cats, tags]) => {
+        setCategories(cats);
+        setAvailableTags(tags);
+      })
       .catch(() => {
-        // Categories are optional; fail silently if offline/unconfigured
+        // Categories & tags are optional; fail silently if offline/unconfigured
       });
   }, [open, initialDraft]);
 
@@ -59,12 +81,39 @@ export function QuickCaptureModal({
     setContentText('');
     setCategoryId('');
     setStatus('');
+    setSelectedTags([]);
+    setTagInput('');
     setError(null);
   };
 
   const handleClose = () => {
     resetForm();
     onClose();
+  };
+
+  const addTagPill = (raw: string) => {
+    const clean = normalizeTagName(raw);
+    if (!clean) return;
+    setSelectedTags((prev) =>
+      prev.some((t) => t.toLowerCase() === clean.toLowerCase()) ? prev : [...prev, clean]
+    );
+    setTagInput('');
+  };
+
+  const removeTagPill = (name: string) => {
+    setSelectedTags((prev) => prev.filter((t) => t !== name));
+  };
+
+  const handleTagInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      addTagPill(tagInput);
+    } else if (e.key === ',') {
+      e.preventDefault();
+      addTagPill(tagInput);
+    } else if (e.key === 'Backspace' && !tagInput && selectedTags.length > 0) {
+      setSelectedTags((prev) => prev.slice(0, -1));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,6 +123,13 @@ export function QuickCaptureModal({
       setError('Please enter a title for your idea.');
       return;
     }
+
+    // Include any uncommitted tag still sitting in the input box
+    const pendingTag = normalizeTagName(tagInput);
+    const finalTagNames =
+      pendingTag && !selectedTags.some((t) => t.toLowerCase() === pendingTag.toLowerCase())
+        ? [...selectedTags, pendingTag]
+        : selectedTags;
 
     setSaving(true);
     setError(null);
@@ -85,10 +141,25 @@ export function QuickCaptureModal({
         category_id: categoryId || null,
         status: status || null,
       });
+
+      const attachedTags: Tag[] = [];
+      if (finalTagNames.length > 0) {
+        const tagMap = new Map(availableTags.map((t) => [t.name.toLowerCase(), t]));
+        for (const name of finalTagNames) {
+          let tag = tagMap.get(name.toLowerCase());
+          if (!tag) {
+            tag = await createTag(user.id, name);
+            tagMap.set(tag.name.toLowerCase(), tag);
+          }
+          await addTagToIdea(user.id, created.id, tag.id);
+          attachedTags.push(tag);
+        }
+      }
+
       showToast('Idea captured.', 'success');
       resetForm();
       onClose();
-      onCreated?.(created);
+      onCreated?.(attachedTags.length > 0 ? { ...created, tags: attachedTags } : created);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save idea.');
     } finally {
@@ -202,6 +273,65 @@ export function QuickCaptureModal({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Inline Tags Input */}
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="quick-tags"
+            className="text-xs font-medium text-ink-secondary"
+          >
+            Tags (optional)
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+            {selectedTags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-0.5 text-xs font-medium text-ink"
+              >
+                <span>#{tag}</span>
+                <button
+                  type="button"
+                  onClick={() => removeTagPill(tag)}
+                  className="text-ink-muted hover:text-danger cursor-pointer"
+                  aria-label={`Remove tag ${tag}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            <div className="flex flex-1 min-w-[120px] items-center gap-1">
+              <input
+                id="quick-tags"
+                type="text"
+                list="quick-capture-tags-list"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={handleTagInputKeyDown}
+                placeholder={selectedTags.length === 0 ? 'Add tag and press Enter...' : 'Add another...'}
+                className="h-7 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+              />
+              {tagInput.trim() && (
+                <button
+                  type="button"
+                  onClick={() => addTagPill(tagInput)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-raised text-ink hover:bg-accent/15 hover:text-accent transition-colors cursor-pointer"
+                  aria-label="Add tag"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <datalist id="quick-capture-tags-list">
+              {availableTags
+                .filter(
+                  (t) => !selectedTags.some((s) => s.toLowerCase() === t.name.toLowerCase())
+                )
+                .map((t) => (
+                  <option key={t.id} value={t.name} />
+                ))}
+            </datalist>
           </div>
         </div>
 

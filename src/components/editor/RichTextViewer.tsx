@@ -35,7 +35,7 @@ export function RichTextViewer({ contentJson, contentText }: RichTextViewerProps
   if (sanitizedHtml) {
     return (
       <div
-        className="tiptap-content text-sm leading-relaxed text-zinc-800 dark:text-zinc-200"
+        className="tiptap-content text-sm leading-relaxed text-ink"
         dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
     );
@@ -43,7 +43,7 @@ export function RichTextViewer({ contentJson, contentText }: RichTextViewerProps
 
   if (contentText) {
     return (
-      <div className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
+      <div className="text-sm leading-relaxed whitespace-pre-wrap text-ink">
         {contentText}
       </div>
     );

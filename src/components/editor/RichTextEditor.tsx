@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -6,6 +6,7 @@ import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
   Bold,
+  Check,
   Code,
   Code2,
   Heading1,
@@ -16,6 +17,8 @@ import {
   ListOrdered,
   Quote,
   Underline as UnderlineIcon,
+  Unlink,
+  X,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -40,11 +43,12 @@ function ToolbarBtn({ active, onClick, label, children }: ToolbarBtnProps) {
       onClick={onClick}
       title={label}
       aria-label={label}
+      aria-pressed={active}
       className={cn(
-        'rounded-md p-1.5 transition-colors cursor-pointer',
+        'rounded-md p-2 sm:p-1.5 transition-colors cursor-pointer',
         active
-          ? 'bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-50'
-          : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+          ? 'bg-raised text-ink'
+          : 'text-ink-muted hover:bg-raised/70 hover:text-ink'
       )}
     >
       {children}
@@ -58,6 +62,10 @@ export function RichTextEditor({
   onChange,
   placeholder = 'Write out your idea, architecture, or notes...',
 }: RichTextEditorProps) {
+  const [linkBarOpen, setLinkBarOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const linkInputRef = useRef<HTMLInputElement>(null);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -73,30 +81,75 @@ export function RichTextEditor({
       }),
       Placeholder.configure({ placeholder }),
     ],
-    content: initialJson ?? (initialText ? `<p>${initialText.replace(/\n/g, '</p><p>')}</p>` : ''),
+    content:
+      initialJson ??
+      (initialText ? `<p>${initialText.replace(/\n/g, '</p><p>')}</p>` : ''),
     onUpdate: ({ editor: ed }) => {
       onChange(ed.getJSON() as Record<string, unknown>, ed.getText());
     },
   });
 
+  useEffect(() => {
+    if (linkBarOpen) {
+      window.setTimeout(() => {
+        linkInputRef.current?.focus();
+        linkInputRef.current?.select();
+      }, 20);
+    }
+  }, [linkBarOpen]);
+
   if (!editor) return null;
 
-  const setLink = () => {
-    const previousUrl = editor.getAttributes('link').href as string | undefined;
-    const url = window.prompt('Enter URL', previousUrl || 'https://');
-    if (url === null) return;
-    if (url.trim() === '') {
+  const isLinkActive = editor.isActive('link');
+
+  const toggleLinkBar = () => {
+    if (linkBarOpen) {
+      setLinkBarOpen(false);
+      return;
+    }
+    const previousUrl = (editor.getAttributes('link').href as string | undefined) ?? '';
+    setLinkUrl(previousUrl);
+    setLinkBarOpen(true);
+  };
+
+  const applyLink = () => {
+    const trimmed = linkUrl.trim();
+    if (!trimmed) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      setLinkBarOpen(false);
       return;
     }
     const normalized =
-      url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('mailto:')
+        ? trimmed
+        : `https://${trimmed}`;
     editor.chain().focus().extendMarkRange('link').setLink({ href: normalized }).run();
+    setLinkBarOpen(false);
+  };
+
+  const removeLink = () => {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    setLinkUrl('');
+    setLinkBarOpen(false);
+  };
+
+  const handleLinkKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyLink();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setLinkBarOpen(false);
+      editor.commands.focus();
+    }
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden">
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60 px-2 py-1.5">
+    <div className="rounded-xl border border-strong bg-surface overflow-hidden">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-hairline bg-card px-2 py-1.5">
         <ToolbarBtn
           active={editor.isActive('heading', { level: 1 })}
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -112,7 +165,7 @@ export function RichTextEditor({
           <Heading2 className="h-4 w-4" />
         </ToolbarBtn>
 
-        <span className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+        <span className="mx-1 h-4 w-px bg-hairline" />
 
         <ToolbarBtn
           active={editor.isActive('bold')}
@@ -136,7 +189,7 @@ export function RichTextEditor({
           <UnderlineIcon className="h-4 w-4" />
         </ToolbarBtn>
 
-        <span className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+        <span className="mx-1 h-4 w-px bg-hairline" />
 
         <ToolbarBtn
           active={editor.isActive('bulletList')}
@@ -160,7 +213,7 @@ export function RichTextEditor({
           <Quote className="h-4 w-4" />
         </ToolbarBtn>
 
-        <span className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+        <span className="mx-1 h-4 w-px bg-hairline" />
 
         <ToolbarBtn
           active={editor.isActive('code')}
@@ -177,15 +230,67 @@ export function RichTextEditor({
           <Code2 className="h-4 w-4" />
         </ToolbarBtn>
         <ToolbarBtn
-          active={editor.isActive('link')}
-          onClick={setLink}
+          active={isLinkActive || linkBarOpen}
+          onClick={toggleLinkBar}
           label="Link"
         >
           <Link2 className="h-4 w-4" />
         </ToolbarBtn>
       </div>
 
-      <EditorContent editor={editor} className="tiptap-content p-4 min-h-[200px]" />
+      {linkBarOpen && (
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 border-b border-hairline bg-card/60 px-3 py-2">
+          <input
+            ref={linkInputRef}
+            type="text"
+            inputMode="url"
+            value={linkUrl}
+            onChange={(e) => setLinkUrl(e.target.value)}
+            onKeyDown={handleLinkKeyDown}
+            placeholder="https://example.com"
+            aria-label="Link URL"
+            className="h-8 min-w-0 flex-1 rounded-md border border-strong bg-surface px-2.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+          />
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={applyLink}
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-ink px-2.5 text-xs font-medium text-canvas hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>Apply</span>
+            </button>
+            {isLinkActive && (
+              <button
+                type="button"
+                onClick={removeLink}
+                title="Remove link"
+                aria-label="Remove link"
+                className="inline-flex h-8 items-center justify-center rounded-md border border-strong px-2 text-danger hover:bg-danger/10 transition-colors cursor-pointer"
+              >
+                <Unlink className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setLinkBarOpen(false);
+                editor.commands.focus();
+              }}
+              title="Cancel"
+              aria-label="Cancel link edit"
+              className="inline-flex h-8 items-center justify-center rounded-md p-1.5 text-ink-muted hover:bg-raised hover:text-ink transition-colors cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <EditorContent
+        editor={editor}
+        className="tiptap-content p-4 min-h-[200px] text-sm text-ink"
+      />
     </div>
   );
 }
