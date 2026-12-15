@@ -1,22 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
-  Calendar,
-  Clock,
   Download,
-  Layers,
   Pencil,
-  Plus,
   Save,
   Star,
-  Tag as TagIcon,
   Trash2,
   X,
 } from 'lucide-react';
-import { useAuth, useToast } from '../../app/providers';
+import { useToast } from '../../app/providers';
 import {
   getIdeaById,
   permanentlyDeleteIdea,
@@ -24,14 +19,9 @@ import {
   updateIdea,
 } from '../../services/ideas.service';
 import {
-  addIdeaToCollection,
-  addTagToIdea,
-  createTag,
   listCategories,
   listCollections,
   listTags,
-  removeIdeaFromCollection,
-  removeTagFromIdea,
 } from '../../services/organisation.service';
 import {
   listDecisions,
@@ -44,35 +34,32 @@ import {
   listRelatedIdeas,
   type RelatedIdeaItem,
 } from '../../services/relationships.service';
-import {
-  IDEA_STATUSES,
-  type Attachment,
-  type Category,
-  type Collection,
-  type Decision,
-  type DevelopmentEntry,
-  type Idea,
-  type IdeaStatus,
-  type Reference,
-  type Tag,
+import type {
+  Attachment,
+  Category,
+  Collection,
+  Decision,
+  DevelopmentEntry,
+  Idea,
+  IdeaStatus,
+  Reference,
+  Tag,
 } from '../../types/domain';
 import { cn, formatFullDate } from '../../lib/utils';
-import { Badge, StatusBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
-import { Input } from '../../components/ui/Input';
-import { RichTextEditor } from '../../components/editor/RichTextEditor';
-import { RichTextViewer } from '../../components/editor/RichTextViewer';
 import { DevelopmentEntriesPanel } from '../evolution/DevelopmentEntriesPanel';
 import { ReferencesPanel } from '../evolution/ReferencesPanel';
 import { DecisionsPanel } from '../evolution/DecisionsPanel';
 import { AttachmentsPanel } from '../evolution/AttachmentsPanel';
 import { RelatedIdeasPanel } from '../graph/RelatedIdeasPanel';
+import { IdeaContentCard } from './IdeaContentCard';
+import { IdeaOrganisationPanels } from './IdeaOrganisationPanels';
+import { useIdeaAutoSave } from './useIdeaAutoSave';
 
 export function IdeaDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [idea, setIdea] = useState<Idea | null>(null);
@@ -87,16 +74,6 @@ export function IdeaDetailPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
-  const [pendingDraft, setPendingDraft] = useState<{
-    title: string;
-    description: string;
-    contentJson: Record<string, unknown> | null;
-    contentText: string;
-    categoryId: string;
-    status: IdeaStatus | '';
-    savedAt: string;
-  } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -108,18 +85,33 @@ export function IdeaDetailPage() {
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
 
-  // Tag & Collection inline state
-  const [newTagInput, setNewTagInput] = useState('');
-  const [selectedCollectionId, setSelectedCollectionId] = useState('');
-
-  const syncForm = (data: Idea) => {
+  const syncForm = useCallback((data: Idea) => {
     setTitle(data.title);
     setDescription(data.description ?? '');
     setContentJson(data.content_json ?? null);
     setContentText(data.content_text ?? '');
     setCategoryId(data.category_id ?? '');
     setStatus(data.status ?? '');
-  };
+  }, []);
+
+  const {
+    autoSaveState,
+    pendingDraft,
+    setPendingDraft,
+    checkDraftForIdea,
+    discardDraft,
+    resetAutoSave,
+  } = useIdeaAutoSave({
+    idea,
+    editing,
+    title,
+    description,
+    contentJson,
+    contentText,
+    categoryId,
+    status,
+    onAutoSaved: setIdea,
+  });
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -157,99 +149,18 @@ export function IdeaDetailPage() {
       setRelated(fetchedRelated);
       if (fetchedIdea) {
         syncForm(fetchedIdea);
-        try {
-          const rawDraft = localStorage.getItem(`ideamine-draft-${fetchedIdea.id}`);
-          if (rawDraft) {
-            const parsed = JSON.parse(rawDraft);
-            if (
-              parsed &&
-              typeof parsed.title === 'string' &&
-              (parsed.title !== fetchedIdea.title ||
-                (parsed.description ?? '') !== (fetchedIdea.description ?? '') ||
-                (parsed.contentText ?? '') !== (fetchedIdea.content_text ?? ''))
-            ) {
-              setPendingDraft(parsed);
-            } else {
-              localStorage.removeItem(`ideamine-draft-${fetchedIdea.id}`);
-            }
-          }
-        } catch {
-          // Ignore malformed local draft
-        }
+        checkDraftForIdea(fetchedIdea);
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load idea.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [id, showToast]);
+  }, [id, showToast, syncForm, checkDraftForIdea]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  const isDirty =
-    editing &&
-    idea !== null &&
-    (title !== idea.title ||
-      description !== (idea.description ?? '') ||
-      contentText !== (idea.content_text ?? '') ||
-      categoryId !== (idea.category_id ?? '') ||
-      status !== (idea.status ?? ''));
-
-  useEffect(() => {
-    if (!isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [isDirty]);
-
-  // Silent auto-save + localStorage crash/offline draft backup
-  useEffect(() => {
-    if (!editing || !idea || !isDirty) return;
-    const draftKey = `ideamine-draft-${idea.id}`;
-    try {
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({
-          title,
-          description,
-          contentJson,
-          contentText,
-          categoryId,
-          status,
-          savedAt: new Date().toISOString(),
-        })
-      );
-    } catch {
-      // Ignore quota errors
-    }
-
-    if (!title.trim()) return;
-
-    const timer = window.setTimeout(async () => {
-      setAutoSaveState('saving');
-      try {
-        const updated = await updateIdea(idea.id, {
-          title,
-          description: description || null,
-          content_json: contentJson,
-          content_text: contentText || null,
-          category_id: categoryId || null,
-          status: status || null,
-        });
-        setIdea(updated);
-        localStorage.removeItem(draftKey);
-        setAutoSaveState('saved');
-      } catch {
-        setAutoSaveState('offline');
-      }
-    }, 1400);
-
-    return () => window.clearTimeout(timer);
-  }, [editing, idea, isDirty, title, description, contentJson, contentText, categoryId, status]);
 
   const handleSave = async () => {
     if (!idea) return;
@@ -268,11 +179,10 @@ export function IdeaDetailPage() {
         category_id: categoryId || null,
         status: status || null,
       });
-      localStorage.removeItem(`ideamine-draft-${idea.id}`);
+      resetAutoSave();
       setIdea(updated);
       syncForm(updated);
       setEditing(false);
-      setAutoSaveState('idle');
       showToast('Idea saved.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save changes.', 'error');
@@ -321,84 +231,13 @@ export function IdeaDetailPage() {
     }
   };
 
-  const handleAddTag = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !idea || !newTagInput.trim()) return;
-    const clean = newTagInput.trim();
-
-    try {
-      let tag = allTags.find((t) => t.name.toLowerCase() === clean.toLowerCase());
-      if (!tag) {
-        tag = await createTag(user.id, clean);
-        setAllTags((prev) => [...prev, tag!].sort((a, b) => a.name.localeCompare(b.name)));
-      }
-      await addTagToIdea(user.id, idea.id, tag.id);
-      setIdea((prev) =>
-        prev
-          ? {
-              ...prev,
-              tags: prev.tags?.some((t) => t.id === tag!.id)
-                ? prev.tags
-                : [...(prev.tags ?? []), tag!],
-            }
-          : prev
-      );
-      setNewTagInput('');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to attach tag.', 'error');
-    }
-  };
-
-  const handleRemoveTag = async (tagId: string) => {
-    if (!idea) return;
-    try {
-      await removeTagFromIdea(idea.id, tagId);
-      setIdea((prev) =>
-        prev ? { ...prev, tags: (prev.tags ?? []).filter((t) => t.id !== tagId) } : prev
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to remove tag.', 'error');
-    }
-  };
-
-  const handleAddCollection = async (collectionId: string) => {
-    if (!user || !idea || !collectionId) return;
-    const col = allCollections.find((c) => c.id === collectionId);
-    if (!col) return;
-    try {
-      await addIdeaToCollection(user.id, collectionId, idea.id);
-      setIdea((prev) =>
-        prev
-          ? {
-              ...prev,
-              collections: prev.collections?.some((c) => c.id === col.id)
-                ? prev.collections
-                : [...(prev.collections ?? []), col],
-            }
-          : prev
-      );
-      setSelectedCollectionId('');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to add to collection.', 'error');
-    }
-  };
-
-  const handleRemoveCollection = async (collectionId: string) => {
-    if (!idea) return;
-    try {
-      await removeIdeaFromCollection(collectionId, idea.id);
-      setIdea((prev) =>
-        prev
-          ? {
-              ...prev,
-              collections: (prev.collections ?? []).filter((c) => c.id !== collectionId),
-            }
-          : prev
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to remove from collection.', 'error');
-    }
-  };
+  const handleContentChange = useCallback(
+    (json: Record<string, unknown>, text: string) => {
+      setContentJson(json);
+      setContentText(text);
+    },
+    []
+  );
 
   if (loading) {
     return (
@@ -422,15 +261,12 @@ export function IdeaDetailPage() {
         <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center">
           <h1 className="text-lg font-semibold">Idea not found</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            This idea may have been deleted or you don't have access to it.
+            This idea may have been deleted or you don&apos;t have access to it.
           </p>
         </div>
       </div>
     );
   }
-
-  const assignedColIds = new Set((idea.collections ?? []).map((c) => c.id));
-  const unassignedCollections = allCollections.filter((c) => !assignedColIds.has(c.id));
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -477,10 +313,9 @@ export function IdeaDetailPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  localStorage.removeItem(`ideamine-draft-${idea.id}`);
+                  resetAutoSave();
                   syncForm(idea);
                   setEditing(false);
-                  setAutoSaveState('idle');
                 }}
               >
                 <X className="h-3.5 w-3.5" />
@@ -547,7 +382,6 @@ export function IdeaDetailPage() {
         </div>
       </div>
 
-      {/* Local Draft Recovery Banner */}
       {pendingDraft && !editing && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[14px] border border-[#7c69ef]/30 bg-[#b4a7ff]/15 px-4 py-3 text-xs">
           <p className="text-[#141414] dark:text-[#f4f4f2]">
@@ -556,14 +390,7 @@ export function IdeaDetailPage() {
             found on this device.
           </p>
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                localStorage.removeItem(`ideamine-draft-${idea.id}`);
-                setPendingDraft(null);
-              }}
-            >
+            <Button size="sm" variant="ghost" onClick={discardDraft}>
               Discard
             </Button>
             <Button
@@ -586,252 +413,37 @@ export function IdeaDetailPage() {
         </div>
       )}
 
-      {/* Main Idea Card */}
-      <article className="rounded-[16px] border border-[rgba(31,27,22,0.09)] dark:border-[rgba(239,233,222,0.09)] bg-[#fdfbf7] dark:bg-[#1c1a18] p-6 sm:p-8 space-y-6">
-        {editing ? (
-          <div className="space-y-4">
-            <Input
-              label="Title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
+      <IdeaContentCard
+        idea={idea}
+        categories={categories}
+        editing={editing}
+        title={title}
+        description={description}
+        contentJson={contentJson}
+        contentText={contentText}
+        categoryId={categoryId}
+        status={status}
+        onTitleChange={setTitle}
+        onDescriptionChange={setDescription}
+        onContentChange={handleContentChange}
+        onCategoryChange={setCategoryId}
+        onStatusChange={setStatus}
+      />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                  Category
-                </label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
-                >
-                  <option value="">Uncategorised</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+      <IdeaOrganisationPanels
+        idea={idea}
+        allTags={allTags}
+        allCollections={allCollections}
+        onIdeaUpdate={setIdea}
+        onAllTagsUpdate={setAllTags}
+      />
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                  Status
-                </label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as IdeaStatus | '')}
-                  className="h-10 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none"
-                >
-                  <option value="">No status</option>
-                  {IDEA_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Description
-              </label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Short 1-2 line summary of the idea..."
-                className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                Text
-              </label>
-              <RichTextEditor
-                initialJson={contentJson}
-                initialText={contentText}
-                onChange={(json, text) => {
-                  setContentJson(json);
-                  setContentText(text);
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <>
-            <header className="space-y-3 border-b border-zinc-100 dark:border-zinc-800 pb-5">
-              <div className="flex flex-wrap items-center gap-2">
-                {idea.category && (
-                  <Badge colorDot={idea.category.color}>{idea.category.name}</Badge>
-                )}
-                {idea.status && <StatusBadge status={idea.status} />}
-                {idea.is_archived && <Badge>Archived</Badge>}
-              </div>
-
-              <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[#1f1b16] dark:text-[#efe9de]">
-                {idea.title}
-              </h1>
-
-              <div className="flex flex-wrap items-center gap-4 font-mono-meta text-xs text-[#7b7266] dark:text-[#8a847a]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Created {formatFullDate(idea.created_at)}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Updated {formatFullDate(idea.updated_at)}
-                </span>
-              </div>
-            </header>
-
-            <section className="space-y-5">
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
-                  Description
-                </p>
-                {idea.description ? (
-                  <div className="rounded-[12px] bg-[#efe9df]/60 dark:bg-[#262421]/70 p-4 text-sm text-[#1f1b16] dark:text-[#efe9de] leading-relaxed whitespace-pre-wrap">
-                    {idea.description}
-                  </div>
-                ) : (
-                  <p className="text-sm text-[#7b7266] dark:text-[#8a847a]">No description added yet</p>
-                )}
-              </div>
-
-              {(idea.content_json || idea.content_text) && (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-[#7b7266] dark:text-[#8a847a]">
-                    Text
-                  </p>
-                  <RichTextViewer
-                    contentJson={idea.content_json}
-                    contentText={idea.content_text}
-                  />
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </article>
-
-      {/* Organisation: Tags & Collections */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <TagIcon className="h-4 w-4 text-zinc-400" />
-            <span>Tags</span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(idea.tags ?? []).map((tag) => (
-              <span
-                key={tag.id}
-                className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200"
-              >
-                <Link to={`/ideas?tag=${tag.id}`} className="hover:text-blue-600">
-                  #{tag.name}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTag(tag.id)}
-                  className="text-zinc-400 hover:text-red-500 cursor-pointer"
-                  aria-label={`Remove tag ${tag.name}`}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            ))}
-            {(idea.tags ?? []).length === 0 && (
-              <span className="text-xs text-zinc-400">No tags attached.</span>
-            )}
-          </div>
-
-          <form onSubmit={handleAddTag} className="flex items-center gap-2 pt-1">
-            <input
-              list="existing-tags-list"
-              placeholder="Add or create tag..."
-              value={newTagInput}
-              onChange={(e) => setNewTagInput(e.target.value)}
-              className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2.5 text-xs focus:border-blue-500 focus:outline-none"
-            />
-            <datalist id="existing-tags-list">
-              {allTags.map((t) => (
-                <option key={t.id} value={t.name} />
-              ))}
-            </datalist>
-            <Button type="submit" size="sm" variant="secondary">
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add</span>
-            </Button>
-          </form>
-        </section>
-
-        <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Layers className="h-4 w-4 text-zinc-400" />
-            <span>Collections</span>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(idea.collections ?? []).map((col) => (
-              <span
-                key={col.id}
-                className="inline-flex items-center gap-1 rounded-full border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200"
-              >
-                <Link to={`/collections/${col.id}`} className="hover:text-blue-600">
-                  {col.name}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveCollection(col.id)}
-                  className="text-zinc-400 hover:text-red-500 cursor-pointer"
-                  aria-label={`Remove from ${col.name}`}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            ))}
-            {(idea.collections ?? []).length === 0 && (
-              <span className="text-xs text-zinc-400">Not in any collection.</span>
-            )}
-          </div>
-
-          {unassignedCollections.length > 0 && (
-            <div className="flex items-center gap-2 pt-1">
-              <select
-                value={selectedCollectionId}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSelectedCollectionId(val);
-                  if (val) handleAddCollection(val);
-                }}
-                className="h-8 flex-1 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2.5 text-xs focus:border-blue-500 focus:outline-none"
-              >
-                <option value="">Add to collection...</option>
-                {unassignedCollections.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Development Log */}
       <DevelopmentEntriesPanel
         ideaId={idea.id}
         entries={entries}
         onChange={setEntries}
       />
 
-      {/* References, Decision History, Attachments */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <ReferencesPanel
           ideaId={idea.id}
@@ -859,7 +471,6 @@ export function IdeaDetailPage() {
         }}
       />
 
-      {/* Delete Confirmation Dialog */}
       <Dialog
         open={deleteDialogOpen}
         onClose={() => setDeleteDialogOpen(false)}

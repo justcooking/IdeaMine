@@ -6,6 +6,7 @@ import { LandingPage } from '../features/landing/LandingPage';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
 import { AppLayout } from '../components/layout/AppLayout';
 import { IdeasListPage } from '../features/ideas/IdeasListPage';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
 const IdeaDetailPage = lazy(() =>
   import('../features/ideas/IdeaDetailPage').then((m) => ({ default: m.IdeaDetailPage }))
@@ -53,86 +54,88 @@ function RouteFallback() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<AuthPage />} />
+    <ErrorBoundary>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/login" element={<AuthPage />} />
 
-                <Route element={<ProtectedRoute />}>
-                  <Route element={<AppLayout />}>
-                    <Route
-                      path="/ideas"
-                      element={
-                        <IdeasListPage
-                          scope="all"
-                          title="All Ideas"
-                          description="Every gem, reflection, and technical concept in your vault"
-                        />
-                      }
-                    />
-                    <Route path="/ideas/:id" element={<IdeaDetailPage />} />
-                    <Route
-                      path="/recent-added"
-                      element={
-                        <IdeasListPage
-                          scope="recent-added"
-                          title="Recently Added"
-                          description="Ideas you captured most recently"
-                        />
-                      }
-                    />
-                    <Route
-                      path="/recent-updated"
-                      element={
-                        <IdeasListPage
-                          scope="recent-updated"
-                          title="Recently Updated"
-                          description="Ideas with the latest edits or development entries"
-                        />
-                      }
-                    />
-                    <Route
-                      path="/favourites"
-                      element={
-                        <IdeasListPage
-                          scope="favourites"
-                          title="Favourites"
-                          description="Your most important and revisited ideas"
-                        />
-                      }
-                    />
-                    <Route path="/collections" element={<CollectionsPage />} />
-                    <Route path="/collections/:id" element={<CollectionDetailPage />} />
-                    <Route path="/categories" element={<CategoriesPage />} />
-                    <Route path="/tags" element={<TagsPage />} />
-                    <Route path="/graph" element={<RelationshipGraphPage />} />
-                    <Route path="/rediscover" element={<RediscoverPage />} />
-                    <Route
-                      path="/archived"
-                      element={
-                        <IdeasListPage
-                          scope="archived"
-                          title="Archived"
-                          description="Preserved ideas tucked away from your active view"
-                        />
-                      }
-                    />
-                    <Route path="/trash" element={<TrashPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
+                  <Route element={<ProtectedRoute />}>
+                    <Route element={<AppLayout />}>
+                      <Route
+                        path="/ideas"
+                        element={
+                          <IdeasListPage
+                            scope="all"
+                            title="All Ideas"
+                            description="Every gem, reflection, and technical concept in your vault"
+                          />
+                        }
+                      />
+                      <Route path="/ideas/:id" element={<IdeaDetailPage />} />
+                      <Route
+                        path="/recent-added"
+                        element={
+                          <IdeasListPage
+                            scope="recent-added"
+                            title="Recently Added"
+                            description="Ideas you captured most recently"
+                          />
+                        }
+                      />
+                      <Route
+                        path="/recent-updated"
+                        element={
+                          <IdeasListPage
+                            scope="recent-updated"
+                            title="Recently Updated"
+                            description="Ideas with the latest edits or development entries"
+                          />
+                        }
+                      />
+                      <Route
+                        path="/favourites"
+                        element={
+                          <IdeasListPage
+                            scope="favourites"
+                            title="Favourites"
+                            description="Your most important and revisited ideas"
+                          />
+                        }
+                      />
+                      <Route path="/collections" element={<CollectionsPage />} />
+                      <Route path="/collections/:id" element={<CollectionDetailPage />} />
+                      <Route path="/categories" element={<CategoriesPage />} />
+                      <Route path="/tags" element={<TagsPage />} />
+                      <Route path="/graph" element={<RelationshipGraphPage />} />
+                      <Route path="/rediscover" element={<RediscoverPage />} />
+                      <Route
+                        path="/archived"
+                        element={
+                          <IdeasListPage
+                            scope="archived"
+                            title="Archived"
+                            description="Preserved ideas tucked away from your active view"
+                          />
+                        }
+                      />
+                      <Route path="/trash" element={<TrashPage />} />
+                      <Route path="/settings" element={<SettingsPage />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                <Route path="*" element={<Navigate to="/ideas" replace />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+                  <Route path="*" element={<Navigate to="/ideas" replace />} />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

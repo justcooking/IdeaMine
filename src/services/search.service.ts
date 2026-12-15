@@ -160,55 +160,92 @@ export async function searchIdeas({
 
 /**
  * AI Recall Search: lets the user describe a half-remembered idea in natural language.
- * Uses the `ai-recall` Edge Function when deployed; falls back to local multi-keyword fuzzy scoring.
+ * Queries the `ai-recall` Edge Function (which scans and pre-ranks the full vault server-side);
+ * falls back cleanly to local multi-keyword fuzzy scoring if the Edge Function isn't deployed.
  */
 export async function runAiRecallSearch(memoryQuery: string): Promise<AiRecallResponse> {
   const clean = memoryQuery.trim();
   if (!clean) return { matches: [], mode: 'local-fuzzy' };
 
-  const { data, error } = await supabase
-    .from('ideas')
-    .select(IDEA_SELECT)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
-    .limit(100);
-
-  if (error) throw new Error(error.message);
-  const ideas = ((data ?? []) as RawIdeaRow[]).map(normalizeIdea);
-  if (ideas.length === 0) return { matches: [], mode: 'local-fuzzy' };
-
-  const candidates = ideas.map((i) => ({
-    id: i.id,
-    title: i.title,
-    description: i.description,
-    category: i.category?.name ?? null,
-    tags: (i.tags ?? []).map((t) => t.name),
-    excerpt: i.content_text ? i.content_text.slice(0, 280) : null,
-  }));
-
   try {
     const { data: fnData, error: fnError } = await supabase.functions.invoke('ai-recall', {
-      body: { query: clean, candidates },
+      body: { query: clean },
     });
 
     if (!fnError && fnData && Array.isArray(fnData.matches)) {
-      const byId = new Map(ideas.map((i) => [i.id, i]));
-      const aiMatches: AiRecallMatch[] = (
-        fnData.matches as Array<{ id: string; reason: string }>
-      )
-        .map((m) => {
-          const idea = byId.get(m.id);
-          return idea ? { idea, reason: m.reason } : null;
-        })
-        .filter((m): m is AiRecallMatch => Boolean(m));
+      const rawMatches = fnData.matches as Array<{ id: string; reason: string }>;
+      if (rawMatches.length === 0) {
+        return { matches: [], mode: 'ai' };
+      }
 
-      return { matches: aiMatches, mode: 'ai' };
+      const ids = rawMatches.map((m) => m.id);
+      const { data: matchedRows, error: fetchError } = await supabase
+        .from('ideas')
+        .select(IDEA_SELECT)
+        .in('id', ids)
+        .is('deleted_at', null);
+
+      if (!fetchError) {
+        const byId = new Map(
+          ((matchedRows ?? []) as RawIdeaRow[]).map(normalizeIdea).map((i) => [i.id, i])
+        );
+        const aiMatches: AiRecallMatch[] = rawMatches
+          .map((m) => {
+            const idea = byId.get(m.id);
+            return idea ? { idea, reason: m.reason } : null;
+          })
+          .filter((m): m is AiRecallMatch => Boolean(m));
+
+        return { matches: aiMatches, mode: 'ai' };
+      }
     }
   } catch {
     // Edge function not deployed yet; fall back cleanly to local fuzzy scoring
   }
 
-  // Local multi-word fuzzy fallback
+  // Local multi-word fuzzy fallback (combine FTS hits + recent vault window)
+  const [ftsRes, recentRes] = await Promise.all([
+    supabase.rpc('search_ideas', { p_query: clean, p_include_archived: true }),
+    supabase
+      .from('ideas')
+      .select(IDEA_SELECT)
+      .is('deleted_at', null)
+      .order('updated_at', { ascending: false })
+      .limit(200),
+  ]);
+
+  if (recentRes.error) throw new Error(recentRes.error.message);
+
+  const byId = new Map<string, Idea>(
+    ((recentRes.data ?? []) as RawIdeaRow[]).map(normalizeIdea).map((i) => [i.id, i])
+  );
+
+  const ftsIds = new Set<string>();
+  const missingFtsIds: string[] = [];
+  if (!ftsRes.error && Array.isArray(ftsRes.data)) {
+    for (const row of ftsRes.data as Array<{ idea_id: string }>) {
+      ftsIds.add(row.idea_id);
+      if (!byId.has(row.idea_id)) {
+        missingFtsIds.push(row.idea_id);
+      }
+    }
+  }
+
+  if (missingFtsIds.length > 0) {
+    const { data: extraRows } = await supabase
+      .from('ideas')
+      .select(IDEA_SELECT)
+      .in('id', missingFtsIds.slice(0, 30))
+      .is('deleted_at', null);
+
+    for (const idea of ((extraRows ?? []) as RawIdeaRow[]).map(normalizeIdea)) {
+      byId.set(idea.id, idea);
+    }
+  }
+
+  const ideas = Array.from(byId.values());
+  if (ideas.length === 0) return { matches: [], mode: 'local-fuzzy' };
+
   const terms = clean
     .toLowerCase()
     .split(/\s+/)
@@ -227,14 +264,18 @@ export async function runAiRecallSearch(memoryQuery: string): Promise<AiRecallRe
         .toLowerCase();
 
       const matchedTerms = terms.filter((term) => haystack.includes(term));
-      return { idea, matchedTerms };
+      const score = matchedTerms.length + (ftsIds.has(idea.id) ? 2 : 0);
+      return { idea, matchedTerms, score };
     })
-    .filter((item) => item.matchedTerms.length > 0)
-    .sort((a, b) => b.matchedTerms.length - a.matchedTerms.length)
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
     .slice(0, 5)
     .map(({ idea, matchedTerms }) => ({
       idea,
-      reason: `Matched terms: ${matchedTerms.join(', ')}`,
+      reason:
+        matchedTerms.length > 0
+          ? `Matched terms: ${matchedTerms.join(', ')}`
+          : 'Matched via full-text search',
     }));
 
   return { matches: scored, mode: 'local-fuzzy' };
