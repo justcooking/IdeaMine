@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Archive,
   Compass,
@@ -35,18 +35,31 @@ interface LayoutOutletContext {
 
 const PAGE_SIZE = 24;
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    target.isContentEditable
+  );
+}
+
 export function IdeasListPage({ scope, title, description }: IdeasListPageProps) {
   const { openQuickCapture, refreshCounter } = useOutletContext<LayoutOutletContext>();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const categoryId = searchParams.get('category') || '';
   const tagId = searchParams.get('tag') || '';
   const status = (searchParams.get('status') as IdeaStatus | null) || '';
   const sortBy = (searchParams.get('sort') as IdeaSortOption | null) || 'updated_desc';
+  const urlQuery = searchParams.get('q') || '';
 
-  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
-  const [debouncedQuery, setDebouncedQuery] = useState(searchParams.get('q') || '');
+  const [searchInput, setSearchInput] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
 
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -62,6 +75,12 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     return saved === 'list' ? 'list' : 'grid';
   });
 
+  // Sync local search state if URL ?q= changes externally (e.g., browser back/forward)
+  useEffect(() => {
+    setSearchInput((prev) => (prev === urlQuery ? prev : urlQuery));
+    setDebouncedQuery((prev) => (prev === urlQuery ? prev : urlQuery));
+  }, [urlQuery]);
+
   // Debounce search input (280ms)
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -69,6 +88,19 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     }, 280);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+
+  // Persist debounced search query to URL ?q= so Back/forward preserves search
+  useEffect(() => {
+    const currentQ = searchParams.get('q') || '';
+    if (debouncedQuery === currentQ) return;
+    const next = new URLSearchParams(searchParams);
+    if (debouncedQuery.trim()) {
+      next.set('q', debouncedQuery);
+    } else {
+      next.delete('q');
+    }
+    setSearchParams(next, { replace: true });
+  }, [debouncedQuery, searchParams, setSearchParams]);
 
   const loadIdeas = useCallback(
     async (targetPage = 0, append = false) => {
@@ -130,13 +162,51 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
     setSearchParams(next);
   };
 
-  const clearFilters = () => {
+  const clearFilters = useCallback(() => {
     setSearchInput('');
     setDebouncedQuery('');
     setSearchParams({});
-  };
+  }, [setSearchParams]);
 
   const hasFilters = Boolean(categoryId || tagId || status || debouncedQuery.trim());
+
+  // Keyboard shortcuts: / to focus search, Cmd/Ctrl+Shift+K for Memory Recall, Esc to clear filters
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (recallOpen) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setRecallOpen(true);
+        return;
+      }
+
+      if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        e.key === '/' &&
+        !isEditableTarget(e.target)
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
+      if (
+        e.key === 'Escape' &&
+        !isEditableTarget(e.target) &&
+        hasFilters
+      ) {
+        e.preventDefault();
+        clearFilters();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [recallOpen, hasFilters, clearFilters]);
 
   const handleLayoutChange = (next: 'grid' | 'list') => {
     setLayout(next);
@@ -242,15 +312,21 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
               strokeWidth={1.5}
             />
             <input
+              ref={searchInputRef}
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search"
+              placeholder="Search (press /)"
               aria-label="Search ideas"
               className="h-10 w-full rounded-lg border border-strong bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
-          <Button variant="secondary" className="h-10 shrink-0" onClick={() => setRecallOpen(true)}>
+          <Button
+            variant="secondary"
+            className="h-10 shrink-0"
+            onClick={() => setRecallOpen(true)}
+            title="Memory Recall (Ctrl/⌘ + Shift + K)"
+          >
             <Compass className="h-4 w-4" strokeWidth={1.5} />
             <span>Memory Recall</span>
           </Button>
@@ -312,7 +388,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           </select>
 
           {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <Button variant="ghost" size="sm" onClick={clearFilters} title="Clear filters (Esc)">
               <X className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>Clear</span>
             </Button>
