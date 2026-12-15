@@ -24,7 +24,6 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import me.nejadihsan.ideamine.bridge.IdeaMineJsBridge
 import me.nejadihsan.ideamine.data.IdeaMineDatabase
@@ -189,11 +188,13 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
-                val mimeTypes = fileChooserParams?.acceptTypes
-                    ?.filter { it.isNotBlank() }
-                    ?.toTypedArray()
-                    ?.ifEmpty { arrayOf("*/*") }
-                    ?: arrayOf("*/*")
+                val rawTypes = fileChooserParams?.acceptTypes.orEmpty().filter { it.isNotBlank() }
+                val hasExtensions = rawTypes.any { it.startsWith(".") }
+                val mimeTypes = if (rawTypes.isEmpty() || hasExtensions) {
+                    arrayOf("*/*")
+                } else {
+                    rawTypes.toTypedArray()
+                }
                 fileChooserLauncher.launch(mimeTypes)
                 return true
             }
