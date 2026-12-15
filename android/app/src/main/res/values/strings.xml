@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">IdeaMine</string>
+    <string name="share_capture_label">Save to IdeaMine</string>
+    <string name="widget_description">1-tap offline Quick Capture straight into your IdeaMine vault.</string>
+</resources>
