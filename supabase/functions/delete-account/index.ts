@@ -2,15 +2,17 @@
 // Deletes all private storage objects for the authenticated user, then deletes the user
 // from auth.users (which cascades all PostgreSQL records).
 // Deploy with: supabase functions deploy delete-account
+// Set secret:  supabase secrets set ALLOWED_ORIGINS=https://your-production-domain.com
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { forbiddenOriginResponse, getCorsHeaders } from '../_shared/cors.ts';
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  if (!corsHeaders) {
+    return forbiddenOriginResponse();
+  }
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

@@ -1,14 +1,12 @@
 // Supabase Edge Function: ai-recall
 // Pre-filters the user's full vault server-side (using RLS + FTS) and ranks matches with Gemini.
 // Deploy with: supabase functions deploy ai-recall
-// Set secret:  supabase secrets set GEMINI_API_KEY=your_key
+// Set secrets:
+//   supabase secrets set GEMINI_API_KEY=your_key
+//   supabase secrets set ALLOWED_ORIGINS=https://your-production-domain.com
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { forbiddenOriginResponse, getCorsHeaders } from '../_shared/cors.ts';
 
 interface RawIdea {
   id: string;
@@ -66,6 +64,11 @@ function scoreCandidate(candidate: CandidateIdea, terms: string[], ftsBonus: num
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  if (!corsHeaders) {
+    return forbiddenOriginResponse();
+  }
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

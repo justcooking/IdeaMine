@@ -1,0 +1,153 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/lib/supabase', () => ({
+  supabase: {},
+  isSupabaseConfigured: false,
+}));
+
+import { serializeIdeaToMarkdown } from '../src/services/export.service';
+import type {
+  Attachment,
+  Decision,
+  DevelopmentEntry,
+  Idea,
+  Reference,
+} from '../src/types/domain';
+
+const baseIdea: Idea = {
+  id: 'idea-1',
+  user_id: 'user-1',
+  category_id: 'cat-1',
+  title: 'Offline Spaced Repetition Audio',
+  description: 'Review short audio clips without internet dependency.',
+  content_json: null,
+  content_text: 'Use IndexedDB for audio blobs and SM-2 scheduling.',
+  status: 'Developing',
+  is_favourite: true,
+  is_archived: false,
+  deleted_at: null,
+  created_at: '2026-11-01T10:00:00.000Z',
+  updated_at: '2026-11-05T12:00:00.000Z',
+  category: {
+    id: 'cat-1',
+    user_id: 'user-1',
+    name: 'Tech',
+    color: '#7c69ef',
+    is_default: true,
+    created_at: '2026-11-01T00:00:00.000Z',
+  },
+  tags: [
+    { id: 't-1', user_id: 'user-1', name: 'audio', created_at: '2026-11-01T00:00:00.000Z' },
+    { id: 't-2', user_id: 'user-1', name: 'local-first', created_at: '2026-11-01T00:00:00.000Z' },
+  ],
+  collections: [
+    {
+      id: 'col-1',
+      user_id: 'user-1',
+      name: 'Learning Tools',
+      description: null,
+      created_at: '2026-11-01T00:00:00.000Z',
+      updated_at: '2026-11-01T00:00:00.000Z',
+    },
+  ],
+};
+
+describe('serializeIdeaToMarkdown', () => {
+  it('serializes metadata, description, text, and all evolution sections', () => {
+    const entries: DevelopmentEntry[] = [
+      {
+        id: 'e-1',
+        user_id: 'user-1',
+        idea_id: 'idea-1',
+        content: 'Prototyped Web Audio playback loop.',
+        created_at: '2026-11-02T09:00:00.000Z',
+        updated_at: '2026-11-02T09:00:00.000Z',
+      },
+    ];
+    const references: Reference[] = [
+      {
+        id: 'r-1',
+        user_id: 'user-1',
+        idea_id: 'idea-1',
+        title: 'MDN IndexedDB',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API',
+        description: 'Storage quota details',
+        created_at: '2026-11-02T10:00:00.000Z',
+      },
+    ];
+    const decisions: Decision[] = [
+      {
+        id: 'd-1',
+        user_id: 'user-1',
+        idea_id: 'idea-1',
+        summary: 'Store Opus clips locally',
+        rationale: 'Smaller footprint than WAV',
+        created_at: '2026-11-03T10:00:00.000Z',
+      },
+    ];
+    const attachments: Attachment[] = [
+      {
+        id: 'a-1',
+        user_id: 'user-1',
+        idea_id: 'idea-1',
+        file_name: 'wireframe.png',
+        file_path: 'user-1/idea-1/wireframe.png',
+        mime_type: 'image/png',
+        file_size: 2048,
+        created_at: '2026-11-03T11:00:00.000Z',
+      },
+    ];
+
+    const md = serializeIdeaToMarkdown(
+      baseIdea,
+      entries,
+      references,
+      decisions,
+      attachments,
+      [{ id: 'idea-2', title: 'Arabic Vocabulary Trainer' }]
+    );
+
+    expect(md).toContain('# Offline Spaced Repetition Audio');
+    expect(md).toContain('- **Category:** Tech');
+    expect(md).toContain('- **Status:** Developing');
+    expect(md).toContain('- **Favourite:** Yes');
+    expect(md).toContain('- **Tags:** #audio, #local-first');
+    expect(md).toContain('- **Collections:** Learning Tools');
+    expect(md).toContain('## Description\n\nReview short audio clips without internet dependency.');
+    expect(md).toContain('## Text\n\nUse IndexedDB for audio blobs and SM-2 scheduling.');
+    expect(md).toContain('## Development Log');
+    expect(md).toContain('Prototyped Web Audio playback loop.');
+    expect(md).toContain('## Decision History');
+    expect(md).toContain('Store Opus clips locally');
+    expect(md).toContain('## References');
+    expect(md).toContain('[MDN IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)');
+    expect(md).toContain('## Connected Ideas');
+    expect(md).toContain('- Arabic Vocabulary Trainer (`idea-2`)');
+    expect(md).toContain('## Attachments');
+    expect(md).toContain('wireframe.png');
+  });
+
+  it('omits optional sections when empty', () => {
+    const minimal: Idea = {
+      ...baseIdea,
+      description: null,
+      content_text: null,
+      category: null,
+      status: null,
+      is_favourite: false,
+      tags: [],
+      collections: [],
+    };
+
+    const md = serializeIdeaToMarkdown(minimal, [], [], [], [], []);
+
+    expect(md).toContain('# Offline Spaced Repetition Audio');
+    expect(md).not.toContain('## Description');
+    expect(md).not.toContain('## Text');
+    expect(md).not.toContain('## Development Log');
+    expect(md).not.toContain('## References');
+    expect(md).not.toContain('## Decision History');
+    expect(md).not.toContain('## Connected Ideas');
+    expect(md).not.toContain('## Attachments');
+  });
+});
