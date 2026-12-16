@@ -153,18 +153,20 @@ class MainActivity : AppCompatActivity() {
                 if (url.host != APP_HOST) return null
 
                 // Map https://appassets.androidplatform.net/... -> assets/www/...
-                val path = url.path.orEmpty().ifEmpty { "/index.html" }
-                val assetUri = Uri.parse("https://$APP_HOST/www$path")
-                val direct = assetLoader.shouldInterceptRequest(assetUri)
-                if (direct != null) return direct
+                val rawPath = url.path.orEmpty()
+                val path = if (rawPath.isEmpty() || rawPath == "/") "/index.html" else rawPath
+                val hasFileExtension = path.substringAfterLast('/').contains('.')
 
                 // SPA fallback for client-side React Router routes (/ideas, /graph, /settings, etc.)
-                val hasFileExtension = path.substringAfterLast('/').contains('.')
                 if (!hasFileExtension) {
                     return assetLoader.shouldInterceptRequest(
                         Uri.parse("https://$APP_HOST/www/index.html")
                     )
                 }
+
+                val assetUri = Uri.parse("https://$APP_HOST/www$path")
+                val direct = assetLoader.shouldInterceptRequest(assetUri)
+                if (direct != null && direct.data != null) return direct
                 return null
             }
 
