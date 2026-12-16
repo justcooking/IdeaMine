@@ -12,7 +12,7 @@ export function Badge({ children, className, colorDot }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border border-hairline bg-raised/70 px-2 py-0.5 text-xs font-normal text-ink-secondary',
+        'inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-raised/75 px-2.5 py-0.5 text-xs font-normal text-ink',
         className
       )}
     >
@@ -28,12 +28,11 @@ export function Badge({ children, className, colorDot }: BadgeProps) {
 }
 
 const statusStyles: Record<IdeaStatus, string> = {
-  New: 'border-accent/25 bg-accent/10 text-accent',
-  Exploring: 'border-strong bg-raised text-ink',
+  New: 'border-accent/20 bg-accent-soft text-accent font-medium',
+  Exploring: 'border-transparent bg-accent-soft text-accent font-medium',
   Developing:
-    'border-[#16a34a]/25 bg-[#16a34a]/10 text-[#15803d] dark:border-[#4cc38a]/25 dark:bg-[#4cc38a]/12 dark:text-[#4cc38a]',
-  'On Hold':
-    'border-[#d97706]/25 bg-[#d97706]/10 text-[#92400e] dark:border-[#f59e0b]/25 dark:bg-[#f59e0b]/12 dark:text-[#fbbf24]',
+    'border-[#16a34a]/20 bg-[#16a34a]/10 text-[#15803d] dark:border-[#4cc38a]/25 dark:bg-[#4cc38a]/12 dark:text-[#4cc38a]',
+  'On Hold': 'border-hairline bg-raised text-ink-secondary',
   Archived: 'border-hairline bg-transparent text-ink-muted',
 };
 

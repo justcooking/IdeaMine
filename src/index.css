@@ -13,23 +13,25 @@
   --color-ink-secondary: var(--text-secondary);
   --color-ink-muted: var(--text-muted);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-accent-pill: var(--accent-pill);
   --color-danger: var(--danger);
 }
 
 @layer base {
   :root {
-    --bg-canvas: #ededec;
-    --bg-sidebar: #f6f6f5;
+    --bg-canvas: #ffffff;
+    --bg-sidebar: #f7f6fc;
     --bg-surface: #ffffff;
-    --bg-card: #f6f6f5;
-    --bg-raised: #e4e4e2;
-    --border-hairline: rgba(20, 20, 20, 0.09);
-    --border-strong: rgba(20, 20, 20, 0.14);
-    --text-primary: #141414;
-    --text-secondary: #525252;
-    --text-muted: #737373;
-    --accent: #7c69ef;
+    --bg-card: #ffffff;
+    --bg-raised: #f3f2fa;
+    --border-hairline: rgba(22, 21, 38, 0.08);
+    --border-strong: rgba(22, 21, 38, 0.13);
+    --text-primary: #161522;
+    --text-secondary: #535266;
+    --text-muted: #7a798e;
+    --accent: #5b4ce6;
+    --accent-soft: #f0eeff;
     --accent-pill: #b4a7ff;
     --danger: #dc2626;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -47,6 +49,7 @@
     --text-secondary: #a1a1aa;
     --text-muted: #71717a;
     --accent: #b4a7ff;
+    --accent-soft: rgba(180, 167, 255, 0.14);
     --accent-pill: #b4a7ff;
     --danger: #e5484d;
   }

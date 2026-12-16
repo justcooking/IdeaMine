@@ -254,7 +254,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
       };
 
   const selectClass =
-    'h-9 w-full sm:w-auto rounded-lg border border-strong bg-surface px-2.5 sm:px-3 text-xs font-medium text-ink focus:border-accent focus:outline-none';
+    'h-9 w-full sm:w-auto rounded-xl border border-hairline bg-surface px-3 text-xs font-medium text-ink shadow-[0_1px_2px_rgba(22,21,38,0.03)] dark:shadow-none focus:border-accent focus:outline-none';
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -269,13 +269,13 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex rounded-lg border border-strong bg-surface p-0.5">
+          <div className="inline-flex rounded-full border border-hairline bg-surface p-0.5 shadow-[0_1px_2px_rgba(22,21,38,0.03)] dark:shadow-none">
             <button
               type="button"
               onClick={() => handleLayoutChange('grid')}
-              className={`rounded-md p-1.5 cursor-pointer transition-colors duration-150 ${
+              className={`rounded-full p-1.5 cursor-pointer transition-colors duration-150 ${
                 layout === 'grid'
-                  ? 'bg-raised text-ink'
+                  ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:text-ink'
               }`}
               aria-label="Grid view"
@@ -285,9 +285,9 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             <button
               type="button"
               onClick={() => handleLayoutChange('list')}
-              className={`rounded-md p-1.5 cursor-pointer transition-colors duration-150 ${
+              className={`rounded-full p-1.5 cursor-pointer transition-colors duration-150 ${
                 layout === 'list'
-                  ? 'bg-raised text-ink'
+                  ? 'bg-accent-soft text-accent'
                   : 'text-ink-muted hover:text-ink'
               }`}
               aria-label="List view"
@@ -308,8 +308,8 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
         <div className="flex flex-col sm:flex-row gap-2" data-tour="search-recall">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted"
-              strokeWidth={1.5}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-accent/80"
+              strokeWidth={1.6}
             />
             <input
               ref={searchInputRef}
@@ -318,7 +318,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search (press /)"
               aria-label="Search ideas"
-              className="h-10 w-full rounded-lg border border-strong bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="h-10 w-full rounded-full border border-strong bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted shadow-[0_1px_3px_rgba(22,21,38,0.03)] dark:shadow-none focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 transition-[border-color,box-shadow] duration-150"
             />
           </div>
           <Button
@@ -327,7 +327,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
             onClick={() => setRecallOpen(true)}
             title="Memory Recall (Ctrl/⌘ + Shift + K)"
           >
-            <Compass className="h-4 w-4" strokeWidth={1.5} />
+            <Compass className="h-4 w-4 text-accent" strokeWidth={1.6} />
             <span>Memory Recall</span>
           </Button>
         </div>
@@ -416,7 +416,7 @@ export function IdeasListPage({ scope, title, description }: IdeasListPageProps)
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-32 rounded-[16px] border border-hairline bg-card"
+              className="h-32 rounded-[18px] border border-hairline bg-card"
             />
           ))}
         </div>

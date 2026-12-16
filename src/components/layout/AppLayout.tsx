@@ -180,8 +180,8 @@ export function AppLayout() {
               cn(
                 'group flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition-all duration-150',
                 isActive
-                  ? 'bg-surface border border-hairline text-ink font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                  : 'border border-transparent text-ink-secondary font-normal hover:bg-raised/65 hover:text-ink'
+                  ? 'bg-accent-soft text-accent font-medium'
+                  : 'text-ink-secondary font-normal hover:bg-raised hover:text-ink'
               )
             }
           >
@@ -240,9 +240,9 @@ export function AppLayout() {
       </div>
 
       {/* Compact Profile & Utility Card */}
-      <div className="mt-5 rounded-2xl border border-hairline bg-surface p-2.5 space-y-2.5">
+      <div className="mt-5 rounded-2xl border border-hairline bg-surface p-2.5 space-y-2.5 shadow-[0_2px_8px_rgba(22,21,38,0.04)] dark:shadow-none">
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-raised font-editorial text-sm font-medium text-ink">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft font-editorial text-sm font-medium text-accent">
             {avatarInitial}
           </div>
           <div className="min-w-0 flex-1">
@@ -374,7 +374,7 @@ export function AppLayout() {
                 type="button"
                 onClick={openQuickCapture}
                 aria-label="Quick capture new idea"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_6px_16px_rgba(0,0,0,0.18)] active:scale-95 transition-transform cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_6px_16px_rgba(22,21,38,0.22)] active:scale-95 transition-transform cursor-pointer"
               >
                 <Plus className="h-5 w-5" strokeWidth={2} />
               </button>
@@ -428,7 +428,7 @@ export function AppLayout() {
             onClick={() => setMobileMenuOpen(false)}
           />
 
-          <div className="relative z-10 w-full max-w-lg rounded-t-[24px] border-t border-x border-strong bg-card px-5 pt-3 pb-5 pb-safe shadow-[0_-12px_40px_rgba(0,0,0,0.22)] animate-sheet-up max-h-[86dvh] overflow-y-auto overscroll-contain">
+          <div className="relative z-10 w-full max-w-lg rounded-t-[24px] border-t border-x border-strong bg-sidebar px-5 pt-3 pb-5 pb-safe shadow-[0_-12px_40px_rgba(22,21,38,0.18)] animate-sheet-up max-h-[86dvh] overflow-y-auto overscroll-contain">
             {/* Drag Handle */}
             <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-strong" />
 
@@ -459,8 +459,8 @@ export function AppLayout() {
                     cn(
                       'flex items-center gap-3 rounded-2xl border px-3.5 py-3 transition-all active:scale-[0.98]',
                       isActive
-                        ? 'border-accent/40 bg-accent/10 text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                        : 'border-hairline bg-surface text-ink hover:bg-raised/60'
+                        ? 'border-accent/35 bg-accent-soft text-accent shadow-[0_1px_2px_rgba(22,21,38,0.04)]'
+                        : 'border-hairline bg-surface text-ink hover:bg-raised/60 shadow-[0_1px_4px_rgba(22,21,38,0.03)] dark:shadow-none'
                     )
                   }
                 >
@@ -494,7 +494,7 @@ export function AppLayout() {
                     cn(
                       'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-xs font-medium transition-all active:scale-[0.98]',
                       isActive
-                        ? 'border-accent/40 bg-accent/10 text-accent'
+                        ? 'border-accent/35 bg-accent-soft text-accent'
                         : 'border-hairline bg-surface text-ink-secondary hover:bg-raised/60 hover:text-ink'
                     )
                   }
@@ -506,9 +506,9 @@ export function AppLayout() {
             </div>
 
             {/* Profile & Account Card */}
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface px-3.5 py-3">
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface px-3.5 py-3 shadow-[0_2px_8px_rgba(22,21,38,0.04)] dark:shadow-none">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised font-editorial text-base font-medium text-ink">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-editorial text-base font-medium text-accent">
                   {avatarInitial}
                 </div>
                 <div className="min-w-0">
@@ -524,7 +524,7 @@ export function AppLayout() {
                     setMobileMenuOpen(false);
                     setTourOpen(true);
                   }}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-card text-ink-secondary hover:bg-raised hover:text-ink transition-colors cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-raised/60 text-ink-secondary hover:bg-raised hover:text-ink transition-colors cursor-pointer"
                   aria-label="Guided tour"
                   title="Guided tour"
                 >
@@ -533,7 +533,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-card text-ink-secondary hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-raised/60 text-ink-secondary hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
                   aria-label="Sign out"
                   title="Sign out"
                 >
