@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +14,7 @@ import android.view.Gravity
 import android.view.View
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -24,6 +27,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebViewAssetLoader
 import me.nejadihsan.ideamine.bridge.IdeaMineJsBridge
 import me.nejadihsan.ideamine.data.IdeaMineDatabase
@@ -34,6 +38,7 @@ import me.nejadihsan.ideamine.sync.IdeaSyncWorker
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var lockOverlay: LinearLayout
     private lateinit var sessionStore: VaultSessionStore
     private lateinit var database: IdeaMineDatabase
@@ -71,9 +76,19 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
+        swipeRefresh = SwipeRefreshLayout(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setColorSchemeColors(0xFF141414.toInt(), 0xFF6366F1.toInt())
+            setOnChildScrollUpCallback { _, _ -> webView.scrollY > 0 }
+            setOnRefreshListener { refreshWebView() }
+            addView(webView)
+        }
         lockOverlay = buildLockOverlay()
 
-        root.addView(webView)
+        root.addView(swipeRefresh)
         root.addView(lockOverlay)
         setContentView(root)
 
@@ -97,7 +112,7 @@ class MainActivity : AppCompatActivity() {
             registerReceiver(syncReceiver, filter)
         }
 
-        webView.loadUrl(START_URL)
+        webView.loadUrl(if (isOnline()) LIVE_URL else OFFLINE_URL)
         maybeRequireBiometricUnlock()
     }
 
@@ -175,10 +190,25 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url
-                if (uri.host == APP_HOST) return false
+                if (uri.host == LIVE_HOST || uri.host == APP_HOST) return false
                 // Open external links (references, docs, etc.) in the system browser
                 startActivity(Intent(Intent.ACTION_VIEW, uri))
                 return true
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                swipeRefresh.isRefreshing = false
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                swipeRefresh.isRefreshing = false
+                if (request?.isForMainFrame == true && request.url.host == LIVE_HOST) {
+                    view?.loadUrl(OFFLINE_URL)
+                }
             }
         }
 
@@ -265,8 +295,27 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun refreshWebView() {
+        val currentHost = Uri.parse(webView.url.orEmpty()).host
+        if (currentHost == APP_HOST && isOnline()) {
+            webView.loadUrl(LIVE_URL)
+        } else {
+            webView.reload()
+        }
+    }
+
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
     companion object {
+        private const val LIVE_HOST = "ideamine.nejadihsan.me"
+        private const val LIVE_URL = "https://$LIVE_HOST/ideas"
         private const val APP_HOST = "appassets.androidplatform.net"
-        private const val START_URL = "https://$APP_HOST/ideas"
+        private const val OFFLINE_URL = "https://$APP_HOST/ideas"
     }
 }

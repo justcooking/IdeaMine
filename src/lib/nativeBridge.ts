@@ -6,6 +6,8 @@ interface IdeaMineNativeBridge {
   setBiometricLockEnabled(enabled: boolean): void;
   getPendingSyncCount(): number;
   triggerSync(): void;
+  getAppVersion?: () => string;
+  getAppVersionCode?: () => number;
 }
 
 declare global {
@@ -75,5 +77,16 @@ export function triggerNativeSync(): void {
     window.IdeaMineNative?.triggerSync();
   } catch {
     // Ignore bridge errors
+  }
+}
+
+export function getNativeAppVersion(): { version: string; versionCode: number } | null {
+  try {
+    const version = window.IdeaMineNative?.getAppVersion?.();
+    const versionCode = window.IdeaMineNative?.getAppVersionCode?.();
+    if (!version) return null;
+    return { version, versionCode: versionCode ?? 0 };
+  } catch {
+    return null;
   }
 }

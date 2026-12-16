@@ -78,6 +78,7 @@ dependencies {
 
     // WebViewAssetLoader for serving bundled IdeaMine web app offline at https://appassets.androidplatform.net/
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // Biometric Vault Lock
     implementation("androidx.biometric:biometric:1.1.0")

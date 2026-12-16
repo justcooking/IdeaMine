@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Download,
+  ExternalLink,
   Fingerprint,
+  Info,
   Monitor,
   Moon,
   RefreshCw,
@@ -16,6 +18,7 @@ import { useAuth, useTheme, useToast } from '../../app/providers';
 import { usePwaInstall } from '../../app/pwaInstall';
 import { supabase } from '../../lib/supabase';
 import {
+  getNativeAppVersion,
   getNativePendingSyncCount,
   isNativeAndroidApp,
   isNativeBiometricAvailable,
@@ -39,6 +42,9 @@ export function SettingsPage() {
   const navigate = useNavigate();
 
   const nativeApp = isNativeAndroidApp();
+  const nativeVersion = nativeApp ? getNativeAppVersion() : null;
+  const isOfflineBundle =
+    typeof window !== 'undefined' && window.location.hostname === 'appassets.androidplatform.net';
   const biometricAvailable = nativeApp && isNativeBiometricAvailable();
   const [biometricEnabled, setBiometricEnabled] = useState<boolean>(() =>
     nativeApp ? isNativeBiometricLockEnabled() : false
@@ -56,6 +62,14 @@ export function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updateState, setUpdateState] = useState<{
+    status: 'idle' | 'up-to-date' | 'update-available' | 'error';
+    message?: string;
+    remoteVersion?: string;
+    nativeReleaseUrl?: string;
+    nativeReleaseTag?: string;
+  }>({ status: 'idle' });
 
   const handleToggleBiometric = () => {
     const next = !biometricEnabled;
@@ -162,6 +176,101 @@ export function SettingsPage() {
       showToast(err instanceof Error ? err.message : 'Failed to delete account.', 'error');
     } finally {
       setDeletingAccount(false);
+    }
+  };
+
+  const handleCheckForUpdates = async () => {
+    setCheckingUpdates(true);
+    try {
+      const versionUrl = isOfflineBundle
+        ? `https://ideamine.nejadihsan.me/version.json?t=${Date.now()}`
+        : `/version.json?t=${Date.now()}`;
+      const res = await fetch(versionUrl, { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`Update check failed (${res.status})`);
+      }
+      const remote = (await res.json()) as {
+        version?: string;
+        buildTime?: string;
+        commit?: string;
+      };
+
+      const webUpdateAvailable =
+        isOfflineBundle ||
+        (Boolean(remote.buildTime) && remote.buildTime !== __APP_BUILD_TIME__) ||
+        (Boolean(remote.commit) && Boolean(__APP_COMMIT__) && remote.commit !== __APP_COMMIT__) ||
+        (Boolean(remote.version) && remote.version !== __APP_VERSION__);
+
+      let nativeReleaseUrl: string | undefined;
+      let nativeReleaseTag: string | undefined;
+
+      if (nativeApp && nativeVersion) {
+        try {
+          const ghRes = await fetch(
+            'https://api.github.com/repos/justcooking/IdeaMine/releases/latest',
+            { cache: 'no-store' }
+          );
+          if (ghRes.ok) {
+            const release = (await ghRes.json()) as { tag_name?: string; html_url?: string };
+            const tag = release.tag_name?.trim();
+            if (tag && tag.replace(/^v/i, '') !== nativeVersion.version) {
+              nativeReleaseTag = tag;
+              nativeReleaseUrl = release.html_url;
+            }
+          }
+        } catch {
+          // Ignore optional GitHub release check failure
+        }
+      }
+
+      if (webUpdateAvailable || nativeReleaseTag) {
+        const msg = isOfflineBundle
+          ? 'Live version is reachable. Reload to switch from offline bundle.'
+          : webUpdateAvailable
+            ? `New web update available (v${remote.version ?? __APP_VERSION__}${remote.commit ? ` · ${remote.commit}` : ''}).`
+            : `New Android APK release ${nativeReleaseTag} is available.`;
+        setUpdateState({
+          status: 'update-available',
+          message: msg,
+          remoteVersion: remote.version,
+          nativeReleaseUrl,
+          nativeReleaseTag,
+        });
+        showToast(msg, 'info');
+      } else {
+        setUpdateState({
+          status: 'up-to-date',
+          message: 'You are on the latest version.',
+        });
+        showToast('IdeaMine is up to date.', 'success');
+      }
+    } catch {
+      const msg = 'Could not check for updates. Check your internet connection.';
+      setUpdateState({ status: 'error', message: msg });
+      showToast(msg, 'error');
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const handleApplyUpdate = async () => {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch {
+      // Proceed with reload even if cache cleanup fails
+    }
+
+    if (isOfflineBundle) {
+      window.location.href = 'https://ideamine.nejadihsan.me/settings';
+    } else {
+      window.location.reload();
     }
   };
 
@@ -356,6 +465,81 @@ export function SettingsPage() {
           )}
         </section>
       )}
+
+      {/* App & Updates */}
+      <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-accent" strokeWidth={1.5} />
+            <h2 className="text-sm font-medium text-ink">App &amp; Updates</h2>
+          </div>
+          <span className="rounded-md border border-hairline bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+            v{__APP_VERSION__}
+            {__APP_COMMIT__ ? ` · ${__APP_COMMIT__}` : ''}
+          </span>
+        </div>
+
+        <div className="space-y-1.5 text-xs text-ink-secondary">
+          <p>
+            Web build:{' '}
+            <span className="text-ink">
+              {new Date(__APP_BUILD_TIME__).toLocaleString()}
+            </span>
+            {nativeApp && (
+              <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-muted">
+                {isOfflineBundle ? 'Offline bundle' : 'Live auto-update'}
+              </span>
+            )}
+          </p>
+          {nativeVersion && (
+            <p>
+              Android shell:{' '}
+              <span className="font-mono text-ink">
+                v{nativeVersion.version} ({nativeVersion.versionCode})
+              </span>
+            </p>
+          )}
+        </div>
+
+        {updateState.status !== 'idle' && updateState.message && (
+          <p
+            className={cn(
+              'text-xs',
+              updateState.status === 'error'
+                ? 'text-danger'
+                : updateState.status === 'up-to-date'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-accent'
+            )}
+          >
+            {updateState.message}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" loading={checkingUpdates} onClick={handleCheckForUpdates}>
+            <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+            <span>Check for updates</span>
+          </Button>
+          {updateState.status === 'update-available' && (
+            <Button onClick={handleApplyUpdate}>
+              <Download className="h-4 w-4" strokeWidth={1.5} />
+              <span>Reload to update</span>
+            </Button>
+          )}
+          {updateState.nativeReleaseUrl && updateState.nativeReleaseTag && (
+            <a
+              href={updateState.nativeReleaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+            >
+              <span>Download APK {updateState.nativeReleaseTag}</span>
+              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </a>
+          )}
+        </div>
+      </section>
 
       {/* Danger Zone */}
       <section className="rounded-[16px] border border-danger/25 bg-card p-6 space-y-4">

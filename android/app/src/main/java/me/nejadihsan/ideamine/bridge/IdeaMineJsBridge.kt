@@ -2,6 +2,7 @@ package me.nejadihsan.ideamine.bridge
 
 import android.content.Context
 import android.webkit.JavascriptInterface
+import me.nejadihsan.ideamine.BuildConfig
 import me.nejadihsan.ideamine.data.IdeaMineDatabase
 import me.nejadihsan.ideamine.data.VaultSessionStore
 import me.nejadihsan.ideamine.security.BiometricLockHelper
@@ -47,5 +48,15 @@ class IdeaMineJsBridge(
     @JavascriptInterface
     fun triggerSync() {
         IdeaSyncWorker.enqueue(context)
+    }
+
+    @JavascriptInterface
+    fun getAppVersion(): String {
+        return BuildConfig.VERSION_NAME
+    }
+
+    @JavascriptInterface
+    fun getAppVersionCode(): Int {
+        return BuildConfig.VERSION_CODE
     }
 }
