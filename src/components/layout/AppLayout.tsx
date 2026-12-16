@@ -54,12 +54,39 @@ const otherNav: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
+const mobileBentoSpaces: NavItem[] = [
+  { to: '/favourites', label: 'Favourites', icon: Star },
+  { to: '/recent-added', label: 'Recently Added', icon: Sparkles },
+  { to: '/recent-updated', label: 'Updated', icon: Clock },
+  { to: '/collections', label: 'Collections', icon: Layers },
+  { to: '/categories', label: 'Categories', icon: FolderKanban },
+  { to: '/tags', label: 'Tags', icon: Tag },
+];
+
+const mobileUtilityItems: NavItem[] = [
+  { to: '/archived', label: 'Archive', icon: Archive },
+  { to: '/trash', label: 'Trash', icon: Trash2 },
+  { to: '/settings', label: 'Settings', icon: Settings },
+];
+
+const MENU_ROUTES = [
+  '/favourites',
+  '/recent-added',
+  '/recent-updated',
+  '/collections',
+  '/categories',
+  '/tags',
+  '/archived',
+  '/trash',
+  '/settings',
+];
+
 export function AppLayout() {
   const { user, profile, signOut } = useAuth();
   const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [shareDraft, setShareDraft] = useState<{
     title?: string;
@@ -69,6 +96,14 @@ export function AppLayout() {
   const [refreshCounter, setRefreshCounter] = useState(0);
   const [tourOpen, setTourOpen] = useState(
     () => !localStorage.getItem('ideamine-tour-completed')
+  );
+
+  const displayName =
+    profile?.display_name || user?.email?.split('@')[0] || 'Vault Owner';
+  const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'I';
+
+  const isMenuRouteActive = MENU_ROUTES.some(
+    (route) => location.pathname === route || location.pathname.startsWith(`${route}/`)
   );
 
   // Handle incoming Web Share Target params (?share_title=...&share_text=...&share_url=...)
@@ -88,15 +123,20 @@ export function AppLayout() {
     }
   }, [location.search, location.pathname, navigate]);
 
-  // Lock body scroll when mobile drawer is open
+  // Lock body scroll and listen for Escape when mobile menu sheet is open
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileMenuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
     return () => {
       document.body.style.overflow = prev;
+      window.removeEventListener('keydown', handleKey);
     };
-  }, [mobileOpen]);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -110,11 +150,12 @@ export function AppLayout() {
   }, []);
 
   const openQuickCapture = () => {
-    setMobileOpen(false);
+    setMobileMenuOpen(false);
     setQuickCaptureOpen(true);
   };
 
   const handleSignOut = async () => {
+    setMobileMenuOpen(false);
     await signOut();
     navigate('/');
   };
@@ -123,10 +164,10 @@ export function AppLayout() {
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
-  const renderSection = (title: string | null, items: NavItem[]) => (
+  const renderDesktopSection = (title: string | null, items: NavItem[]) => (
     <div>
       {title && (
-        <p className="px-3 pt-6 pb-2 text-xs font-medium text-ink-muted">
+        <p className="px-3 pt-5 pb-1.5 font-mono-meta text-[10px] uppercase tracking-[0.08em] text-ink-muted">
           {title}
         </p>
       )}
@@ -135,45 +176,51 @@ export function AppLayout() {
           <NavLink
             key={to}
             to={to}
-            onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
-                'flex h-10 lg:h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
+                'group flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm transition-all duration-150',
                 isActive
-                  ? 'bg-raised text-ink font-medium'
-                  : 'text-ink-secondary font-normal hover:bg-raised/60 hover:text-ink'
+                  ? 'bg-surface border border-hairline text-ink font-medium shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                  : 'border border-transparent text-ink-secondary font-normal hover:bg-raised/65 hover:text-ink'
               )
             }
           >
-            <Icon className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={1.5} />
-            <span>{label}</span>
+            {({ isActive }) => (
+              <>
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-colors',
+                    isActive ? 'text-accent' : 'text-ink-muted group-hover:text-ink-secondary'
+                  )}
+                  strokeWidth={1.6}
+                />
+                <span className="truncate">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </div>
     </div>
   );
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-sidebar border-r border-hairline px-3 py-4 pt-safe pb-safe overflow-y-auto">
+  const desktopSidebar = (
+    <div className="flex h-full flex-col justify-between bg-sidebar border-r border-hairline px-3 py-4 overflow-y-auto">
       <div>
         <div className="flex items-center justify-between px-2 pb-4">
-          <div className="flex items-center gap-2.5">
-            <Gem className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} />
+          <NavLink to="/ideas" className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-accent-pill">
+              <Gem className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </div>
             <span className="font-editorial text-lg font-medium tracking-tight text-ink">
               IdeaMine
             </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-2 text-ink-muted hover:bg-raised lg:hidden cursor-pointer"
-            aria-label="Close navigation"
-          >
-            <X className="h-4 w-4" strokeWidth={1.5} />
-          </button>
+          </NavLink>
+          <span className="font-mono-meta text-[10px] uppercase tracking-wider text-ink-muted">
+            Vault
+          </span>
         </div>
 
-        <div className="mb-4 px-1" data-tour="new-idea">
+        <div className="mb-4 px-0.5" data-tour="new-idea">
           <Button className="w-full justify-between" onClick={openQuickCapture}>
             <span className="inline-flex items-center gap-2">
               <Plus className="h-4 w-4" strokeWidth={1.5} />
@@ -186,57 +233,59 @@ export function AppLayout() {
         </div>
 
         <nav>
-          <div data-tour="main-nav">{renderSection(null, mainNav)}</div>
-          <div data-tour="org-nav">{renderSection('Organisation', orgNav)}</div>
-          <div data-tour="other-nav">{renderSection('Other', otherNav)}</div>
+          <div data-tour="main-nav">{renderDesktopSection(null, mainNav)}</div>
+          <div data-tour="org-nav">{renderDesktopSection('Organisation', orgNav)}</div>
+          <div data-tour="other-nav">{renderDesktopSection('System', otherNav)}</div>
         </nav>
       </div>
 
-      <div className="border-t border-hairline pt-3 mt-4 space-y-1.5">
-        <div className="flex items-center justify-between px-2 py-1">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-ink">
-              {profile?.display_name || user?.email?.split('@')[0] || 'Vault Owner'}
-            </p>
-            <p className="truncate text-[11px] text-ink-muted">
-              {user?.email}
-            </p>
+      {/* Compact Profile & Utility Card */}
+      <div className="mt-5 rounded-2xl border border-hairline bg-surface p-2.5 space-y-2.5">
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-raised font-editorial text-sm font-medium text-ink">
+            {avatarInitial}
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-ink">{displayName}</p>
+            <p className="truncate text-[11px] text-ink-muted">{user?.email}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1 border-t border-hairline pt-2">
           <button
             type="button"
             onClick={toggleTheme}
-            className="rounded-lg p-2 text-ink-muted hover:bg-raised hover:text-ink transition-colors cursor-pointer"
+            className="flex h-8 items-center justify-center rounded-lg text-ink-muted hover:bg-raised hover:text-ink transition-colors cursor-pointer"
             aria-label="Toggle theme"
             title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
           >
             {resolvedTheme === 'dark' ? (
-              <Sun className="h-4 w-4" strokeWidth={1.5} />
+              <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
             ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.5} />
+              <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            className="flex h-8 items-center justify-center rounded-lg text-ink-muted hover:bg-raised hover:text-ink transition-colors cursor-pointer"
+            aria-label="Guided tour"
+            title="Guided tour"
+          >
+            <Compass className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex h-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setMobileOpen(false);
-            setTourOpen(true);
-          }}
-          className="flex h-9 lg:h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-ink-secondary hover:bg-raised/70 hover:text-ink transition-colors cursor-pointer"
-        >
-          <Compass className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
-          <span>Guided Tour</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="flex h-9 lg:h-8 w-full items-center gap-2.5 rounded-lg px-3 text-xs font-normal text-ink-secondary hover:bg-raised/70 hover:text-ink transition-colors cursor-pointer"
-        >
-          <LogOut className="h-3.5 w-3.5 text-ink-muted" strokeWidth={1.5} />
-          <span>Sign out</span>
-        </button>
       </div>
     </div>
   );
@@ -244,48 +293,35 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh bg-canvas text-ink">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
-        {sidebarContent}
+      <aside className="hidden lg:block lg:w-[252px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen">
+        {desktopSidebar}
       </aside>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 w-[264px] max-w-[82vw] h-full">{sidebarContent}</div>
-        </div>
-      )}
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Mobile Top Bar */}
+        {/* Clean Mobile Top Bar (no duplicate hamburger icon) */}
         <header className="sticky top-0 z-30 border-b border-hairline bg-sidebar/90 backdrop-blur-md pt-safe lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 -ml-1 text-ink-secondary hover:bg-raised cursor-pointer"
-              aria-label="Open navigation"
-            >
-              <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
-            </button>
-            <NavLink to="/ideas" className="flex items-center gap-2">
-              <Gem className="h-4 w-4 text-accent" strokeWidth={1.6} />
-              <span className="font-editorial text-base font-medium text-ink">IdeaMine</span>
+            <NavLink to="/ideas" className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-accent-pill">
+                <Gem className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </div>
+              <span className="font-editorial text-lg font-medium tracking-tight text-ink">
+                IdeaMine
+              </span>
             </NavLink>
+
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-lg p-2 -mr-1 text-ink-secondary hover:bg-raised cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface text-ink-secondary hover:bg-raised transition-colors cursor-pointer"
               aria-label="Toggle theme"
+              title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
               ) : (
-                <Moon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
               )}
             </button>
           </div>
@@ -303,10 +339,13 @@ export function AppLayout() {
           <div className="grid grid-cols-5 h-16 max-w-md mx-auto items-center px-1">
             <NavLink
               to="/ideas"
+              onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
                 cn(
                   'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
-                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  isActive && !mobileMenuOpen
+                    ? 'text-accent'
+                    : 'text-ink-muted hover:text-ink'
                 )
               }
             >
@@ -316,10 +355,13 @@ export function AppLayout() {
 
             <NavLink
               to="/rediscover"
+              onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
                 cn(
                   'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
-                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  isActive && !mobileMenuOpen
+                    ? 'text-accent'
+                    : 'text-ink-muted hover:text-ink'
                 )
               }
             >
@@ -340,10 +382,13 @@ export function AppLayout() {
 
             <NavLink
               to="/graph"
+              onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
                 cn(
                   'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors',
-                  isActive ? 'text-accent' : 'text-ink-muted hover:text-ink'
+                  isActive && !mobileMenuOpen
+                    ? 'text-accent'
+                    : 'text-ink-muted hover:text-ink'
                 )
               }
             >
@@ -353,8 +398,15 @@ export function AppLayout() {
 
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Open spaces menu"
+              className={cn(
+                'flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer',
+                mobileMenuOpen || isMenuRouteActive
+                  ? 'text-accent'
+                  : 'text-ink-muted hover:text-ink'
+              )}
             >
               <Menu className="h-5 w-5" strokeWidth={1.6} />
               <span>Menu</span>
@@ -362,6 +414,136 @@ export function AppLayout() {
           </div>
         </nav>
       </div>
+
+      {/* Mobile Bottom-Sheet Bento Menu */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vault menu"
+        >
+          <div
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px] animate-fade-in"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          <div className="relative z-10 w-full max-w-lg rounded-t-[24px] border-t border-x border-strong bg-card px-5 pt-3 pb-5 pb-safe shadow-[0_-12px_40px_rgba(0,0,0,0.22)] animate-sheet-up max-h-[86dvh] overflow-y-auto overscroll-contain">
+            {/* Drag Handle */}
+            <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-strong" />
+
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3.5">
+              <div>
+                <h2 className="font-editorial text-xl font-medium text-ink">Spaces</h2>
+                <p className="text-xs text-ink-muted">Browse your vault &amp; organisation</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-raised text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                aria-label="Close menu"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {/* 2-Column Tactile Bento Grid */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {mobileBentoSpaces.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 rounded-2xl border px-3.5 py-3 transition-all active:scale-[0.98]',
+                      isActive
+                        ? 'border-accent/40 bg-accent/10 text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                        : 'border-hairline bg-surface text-ink hover:bg-raised/60'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors',
+                          isActive
+                            ? 'bg-accent/15 text-accent'
+                            : 'bg-raised text-ink-secondary'
+                        )}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.6} />
+                      </span>
+                      <span className="truncate text-sm font-medium">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+
+            {/* Compact Utility Strip */}
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {mobileUtilityItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-2 text-xs font-medium transition-all active:scale-[0.98]',
+                      isActive
+                        ? 'border-accent/40 bg-accent/10 text-accent'
+                        : 'border-hairline bg-surface text-ink-secondary hover:bg-raised/60 hover:text-ink'
+                    )
+                  }
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+
+            {/* Profile & Account Card */}
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface px-3.5 py-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised font-editorial text-base font-medium text-ink">
+                  {avatarInitial}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink">{displayName}</p>
+                  <p className="truncate text-[11px] text-ink-muted">{user?.email}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setTourOpen(true);
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-card text-ink-secondary hover:bg-raised hover:text-ink transition-colors cursor-pointer"
+                  aria-label="Guided tour"
+                  title="Guided tour"
+                >
+                  <Compass className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-hairline bg-card text-ink-secondary hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <QuickCaptureModal
         open={quickCaptureOpen}
