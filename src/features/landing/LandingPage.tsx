@@ -1,22 +1,32 @@
 import { Link, Navigate } from 'react-router-dom';
 import {
   ArrowRight,
+  CheckCircle2,
   Compass,
   Download,
+  Fingerprint,
   Gem,
   GitFork,
   History,
   Layers,
   Lock,
   Search,
+  Share2,
   ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth, useTheme } from '../../app/providers';
+import { usePwaInstall } from '../../app/pwaInstall';
 import { FluxLines } from '../../components/ui/FluxLines';
+
+const ANDROID_APK_URL =
+  'https://github.com/justcooking/IdeaMine/releases/latest/download/app-release.apk';
+const RELEASES_URL = 'https://github.com/justcooking/IdeaMine/releases';
 
 export function LandingPage() {
   const { session, loading } = useAuth();
   const { resolvedTheme } = useTheme();
+  const { canInstall, isInstalled, installing, promptInstall } = usePwaInstall();
 
   if (!loading && session) {
     return <Navigate to="/ideas" replace />;
@@ -40,6 +50,9 @@ export function LandingPage() {
             </a>
             <a href="#recall" className="hover:text-white transition-colors">
               Memory Recall
+            </a>
+            <a href="#download" className="hover:text-white transition-colors">
+              Get the App
             </a>
             <a href="#ownership" className="hover:text-white transition-colors">
               Privacy
@@ -114,16 +127,17 @@ export function LandingPage() {
                 <span>Start your vault</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
-              <Link
-                to="/login"
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#18181b] px-6 text-sm font-medium text-[#141414] dark:text-[#f4f4f2] hover:bg-white/80 dark:hover:bg-[#222226] transition-colors"
+              <a
+                href="#download"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#18181b] px-5 text-sm font-medium text-[#141414] dark:text-[#f4f4f2] hover:bg-white/80 dark:hover:bg-[#222226] transition-colors"
               >
-                <span>Sign in</span>
-              </Link>
+                <Download className="h-4 w-4 text-[#7c69ef]" strokeWidth={1.5} />
+                <span>Download App</span>
+              </a>
             </div>
 
             <p className="font-mono-meta text-xs text-[#737373] dark:text-[#71717a]">
-              Private account. Download a copy of your notes anytime.
+              Private account. Works on Web, Desktop &amp; Android.
             </p>
           </div>
 
@@ -251,6 +265,126 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Download & Install App */}
+      <section id="download" className="mx-auto max-w-5xl px-6 py-14 space-y-8">
+        <div className="text-center max-w-xl mx-auto space-y-3">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-normal tracking-tight">
+            Take IdeaMine everywhere
+          </h2>
+          <p className="text-sm text-[#525252] dark:text-[#a1a1aa]">
+            Capture ideas from your phone or desktop in seconds. Everything stays synced to your
+            vault and updates automatically.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Android Native App Card */}
+          <div className="rounded-[24px] bg-[#141414] text-white p-7 border border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.14)] flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b4a7ff] text-[#141414]">
+                  <Smartphone className="h-5 w-5" strokeWidth={1.6} />
+                </div>
+                <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono-meta text-[11px] text-zinc-300">
+                  Android · v{__APP_VERSION__}
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="font-editorial text-2xl font-medium">IdeaMine for Android</h3>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Built for fast capture on the go, with offline queue support and automatic live
+                  updates.
+                </p>
+              </div>
+
+              <ul className="space-y-2 text-xs text-zinc-300 pt-1">
+                <li className="flex items-center gap-2">
+                  <Share2 className="h-3.5 w-3.5 text-[#b4a7ff] shrink-0" strokeWidth={1.5} />
+                  <span>Share links and text from any app straight to your vault</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Fingerprint className="h-3.5 w-3.5 text-[#b4a7ff] shrink-0" strokeWidth={1.5} />
+                  <span>Biometric lock &amp; home-screen Quick Capture widget</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <a
+                href={ANDROID_APK_URL}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#b4a7ff] px-5 text-xs font-semibold text-[#141414] hover:bg-[#c5bbff] transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Download Android APK</span>
+              </a>
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-zinc-400 hover:text-white transition-colors"
+              >
+                All releases →
+              </a>
+            </div>
+          </div>
+
+          {/* Web & Desktop PWA Card */}
+          <div className="rounded-[24px] border border-black/8 dark:border-white/10 bg-[#f6f6f5] dark:bg-[#161618] p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#141414] text-white dark:bg-white dark:text-[#141414]">
+                  <Gem className="h-5 w-5" strokeWidth={1.6} />
+                </div>
+                <span className="rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#1e1e22] px-3 py-1 font-mono-meta text-[11px] text-[#525252] dark:text-zinc-300">
+                  Web · iOS · Desktop
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="font-editorial text-2xl font-medium">Install from Browser</h3>
+                <p className="text-xs text-[#525252] dark:text-[#a1a1aa] leading-relaxed">
+                  Use IdeaMine as a standalone desktop or iPhone app with zero downloads—right from
+                  your browser.
+                </p>
+              </div>
+
+              <p className="text-xs text-[#525252] dark:text-[#a1a1aa] leading-relaxed pt-1">
+                On iPhone or iPad, tap <strong>Share → Add to Home Screen</strong> in Safari. On
+                Chrome or Edge, click install below or use the install icon in your address bar.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {isInstalled ? (
+                <div className="inline-flex h-10 items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-white dark:bg-[#1e1e22] px-4 text-xs font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.6} />
+                  <span>Installed on this device</span>
+                </div>
+              ) : canInstall ? (
+                <button
+                  type="button"
+                  disabled={installing}
+                  onClick={() => void promptInstall()}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#141414] dark:bg-[#f4f4f2] px-5 text-xs font-semibold text-white dark:text-[#141414] hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{installing ? 'Installing...' : 'Install Web App'}</span>
+                </button>
+              ) : (
+                <Link
+                  to="/login?mode=register"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#141414] dark:bg-[#f4f4f2] px-5 text-xs font-semibold text-white dark:text-[#141414] hover:opacity-90 transition-opacity"
+                >
+                  <span>Open Web App</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Privacy & Ownership */}
       <section id="ownership" className="mx-auto max-w-5xl px-6 py-12">
         <div className="rounded-[24px] border border-black/8 dark:border-white/10 bg-[#e4e4e2] dark:bg-[#161618] p-8 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
@@ -293,9 +427,14 @@ export function LandingPage() {
           <span className="font-medium text-[#141414] dark:text-[#f4f4f2]">IdeaMine</span>
           <span>— Capture. Organise. Develop. Connect. Preserve.</span>
         </div>
-        <Link to="/login" className="hover:text-[#141414] dark:hover:text-white">
-          Sign in to Vault →
-        </Link>
+        <div className="flex items-center gap-5">
+          <a href="#download" className="hover:text-[#141414] dark:hover:text-white">
+            Download App
+          </a>
+          <Link to="/login" className="hover:text-[#141414] dark:hover:text-white">
+            Sign in to Vault →
+          </Link>
+        </div>
       </footer>
     </div>
   );

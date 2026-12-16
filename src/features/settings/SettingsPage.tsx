@@ -436,7 +436,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* Install App (PWA) - hidden inside native Android shell */}
+      {/* Install App (PWA + Android APK) - hidden inside native Android shell */}
       {!nativeApp && (
         <section className="rounded-[16px] border border-hairline bg-card p-6 space-y-3">
           <div className="flex items-center gap-2">
@@ -447,20 +447,30 @@ export function SettingsPage() {
             Install IdeaMine on your phone or desktop to open it like a native app and share links
             directly into your vault.
           </p>
-          {isInstalled ? (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
-              <span>IdeaMine is installed on this device</span>
-            </div>
-          ) : canInstall ? (
-            <Button variant="secondary" loading={installing} onClick={handleInstallApp}>
-              <Smartphone className="h-4 w-4" strokeWidth={1.5} />
-              <span>Install IdeaMine</span>
-            </Button>
-          ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            {isInstalled ? (
+              <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={1.5} />
+                <span>IdeaMine is installed on this device</span>
+              </div>
+            ) : canInstall ? (
+              <Button variant="secondary" loading={installing} onClick={handleInstallApp}>
+                <Smartphone className="h-4 w-4" strokeWidth={1.5} />
+                <span>Install IdeaMine</span>
+              </Button>
+            ) : null}
+            <a
+              href="https://github.com/justcooking/IdeaMine/releases/latest/download/app-release.apk"
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-hairline bg-surface px-3.5 text-xs font-medium text-ink hover:bg-card transition-colors"
+            >
+              <Download className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+              <span>Download Android APK</span>
+            </a>
+          </div>
+          {!isInstalled && !canInstall && (
             <p className="text-xs text-ink-secondary">
               On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> in Safari. On
-              Android/Chrome/Edge: use the <strong>Install</strong> option in your browser menu.
+              desktop Chrome/Edge: use the <strong>Install</strong> option in your address bar.
             </p>
           )}
         </section>
