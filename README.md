@@ -4,47 +4,22 @@ A private, distraction-free personal repository to **Capture, Organise, Develop,
 
 > **Never let an interesting idea get lost.**
 
+## Concept & Design Notes
+
+- **Offline-first vault:** Built for fast capture and recall across web, PWA, and Android with local persistence and background sync.
+- **Android shell & sync:** Includes a Kotlin/WebView Android wrapper with a Room offline outbox, WorkManager sync, biometric lock, share overlay, and home-screen widget.
+- **UX & theming:** Responsive mobile bottom navigation, bottom-sheet bento menus, touch-friendly graph focus/preview cards, and porcelain/lavender light theming.
+- **Idea log status:** Past idea pitches, UX tweaks, and sync directions were discussed in chat rather than tracked in repo issues or RFC docs; use GitHub Issues or a dedicated notes doc in the repo to keep future proposals anchored here.
+
+## Android APK Download
+
+You can download the Android APK directly from the app:
+
+- **Landing page:** Use the Android APK download section on the home screen.
+- **In-app Settings:** Open **Settings** to check for updates and download the latest APK build.
+
 ## Tech Stack
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Tiptap, DOMPurify, Lucide Icons
-- **Backend & Auth:** Supabase (PostgreSQL, Row Level Security, Storage, Edge Functions)
-- **Deployment:** Vercel
 
-## Core Features
-- **Quick Capture (`Ctrl/Cmd + K`):** Capture an idea in seconds with only a title required; `Ctrl/Cmd + Enter` saves immediately.
-- **Organisation:** 9 default categories + custom categories, reusable `#tags`, many-to-many **Collections**, Favourites, Archive, and optional statuses.
-- **Idea Evolution:** Rich-text notes (Tiptap + DOMPurify), chronological **Development Log** (kept separate from the original idea), **References**, **Decision History**, and private **Storage Attachments** (up to 10 MB).
-- **Search & Discovery:** PostgreSQL full-text search across titles, notes, development entries, tags, and references, plus **Memory Recall** (natural-language matching via Supabase Edge Function + local fuzzy fallback).
-- **Connections & Idea Graph:** Bidirectional idea linking with an interactive SVG **Idea Graph** (`/graph`).
-- **Data Ownership:** Single-idea and full-vault export in **JSON** and **Markdown**, plus full account + storage deletion.
-
-## Local Setup
-
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-2. **Configure environment variables**
-   Copy `.env.example` to `.env` and add your Supabase project URL and anon/publishable key:
-   ```env
-   VITE_SUPABASE_URL=https://your-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-   ```
-
-3. **Run Supabase SQL migrations**
-   Execute the files in `supabase/migrations/` in order (`0001` through `0006`) in the Supabase SQL Editor.
-
-4. **Start development server**
-   ```bash
-   npm run dev
-   ```
-
-## Optional Edge Functions (Supabase CLI)
-- `supabase functions deploy ai-recall` (set `GEMINI_API_KEY` secret for AI Memory Recall)
-- `supabase functions deploy delete-account` (for self-service account + storage deletion)
-
-## Deploying to Vercel
-1. Push to GitHub and import the repository in [Vercel](https://vercel.com).
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project Environment Variables.
-3. Deploy — `vercel.json` handles SPA routing and security headers automatically.
-4. Add your production Vercel URL to Supabase **Authentication → URL Configuration → Redirect URLs**.
+- React, TypeScript, Vite, Tailwind CSS
+- Supabase (backend & auth)
+- Android (Kotlin / WebView shell)
