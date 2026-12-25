@@ -18,6 +18,7 @@ import {
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { RichTextEditor } from '../../components/editor/RichTextEditor';
 
 interface QuickCaptureModalProps {
   open: boolean;
@@ -46,7 +47,9 @@ export function QuickCaptureModal({
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [contentJson, setContentJson] = useState<Record<string, unknown> | null>(null);
   const [contentText, setContentText] = useState('');
+  const [editorKey, setEditorKey] = useState(0);
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<IdeaStatus | ''>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -62,7 +65,11 @@ export function QuickCaptureModal({
     if (initialDraft) {
       if (initialDraft.title) setTitle(initialDraft.title);
       if (initialDraft.description) setDescription(initialDraft.description);
-      if (initialDraft.contentText) setContentText(initialDraft.contentText);
+      if (initialDraft.contentText) {
+        setContentText(initialDraft.contentText);
+        setContentJson(null);
+      }
+      setEditorKey((k) => k + 1);
     }
     window.setTimeout(() => titleRef.current?.focus(), 40);
     Promise.all([listCategories(), listTags()])
@@ -78,7 +85,9 @@ export function QuickCaptureModal({
   const resetForm = () => {
     setTitle('');
     setDescription('');
+    setContentJson(null);
     setContentText('');
+    setEditorKey((k) => k + 1);
     setCategoryId('');
     setStatus('');
     setSelectedTags([]);
@@ -137,6 +146,7 @@ export function QuickCaptureModal({
       const created = await createIdea(user.id, {
         title,
         description: description || null,
+        content_json: contentJson,
         content_text: contentText || null,
         category_id: categoryId || null,
         status: status || null,
@@ -184,7 +194,7 @@ export function QuickCaptureModal({
       open={open}
       onClose={handleClose}
       title="Quick Capture"
-      subtitle="Write it down now and organise it later"
+      subtitle="Preserve the spark now and organise it later"
     >
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-4">
         <Input
@@ -214,19 +224,19 @@ export function QuickCaptureModal({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="quick-text"
-            className="text-xs font-medium text-ink-secondary"
-          >
+          <span className="text-xs font-medium text-ink-secondary">
             Text (optional)
-          </label>
-          <textarea
-            id="quick-text"
-            rows={4}
-            placeholder="Detailed notes, context, or why it matters..."
-            value={contentText}
-            onChange={(e) => setContentText(e.target.value)}
-            className={fieldClass}
+          </span>
+          <RichTextEditor
+            key={editorKey}
+            initialJson={contentJson}
+            initialText={contentText}
+            onChange={(json, text) => {
+              setContentJson(json);
+              setContentText(text);
+            }}
+            placeholder="Detailed notes, bullet points, or checklists..."
+            minHeightClass="min-h-[120px]"
           />
         </div>
 
