@@ -5,7 +5,10 @@ vi.mock('../src/lib/supabase', () => ({
   isSupabaseConfigured: false,
 }));
 
-import { serializeIdeaToMarkdown } from '../src/services/export.service';
+import {
+  serializeIdeaToMarkdown,
+  tiptapJsonToMarkdown,
+} from '../src/services/export.service';
 import type {
   Attachment,
   Decision,
@@ -149,5 +152,183 @@ describe('serializeIdeaToMarkdown', () => {
     expect(md).not.toContain('## Decision History');
     expect(md).not.toContain('## Connected Ideas');
     expect(md).not.toContain('## Attachments');
+  });
+
+  it('prefers formatted Tiptap JSON over plain content_text when exporting', () => {
+    const checklistIdea: Idea = {
+      ...baseIdea,
+      title: 'Future Purchases',
+      content_text: 'Keyboard Monitor arm',
+      content_json: {
+        type: 'doc',
+        content: [
+          {
+            type: 'taskList',
+            content: [
+              {
+                type: 'taskItem',
+                attrs: { checked: true },
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Keyboard' }] }],
+              },
+              {
+                type: 'taskItem',
+                attrs: { checked: false },
+                content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Monitor arm' }] }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const md = serializeIdeaToMarkdown(checklistIdea, [], [], [], [], []);
+    expect(md).toContain('## Text\n\n- [x] Keyboard\n- [ ] Monitor arm');
+  });
+});
+
+describe('tiptapJsonToMarkdown', () => {
+  it('returns empty string for null or empty docs', () => {
+    expect(tiptapJsonToMarkdown(null)).toBe('');
+    expect(tiptapJsonToMarkdown({ type: 'doc', content: [{ type: 'paragraph' }] })).toBe('');
+  });
+
+  it('serializes nested task lists, bullet lists, and ordered lists', () => {
+    const doc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'taskList',
+          content: [
+            {
+              type: 'taskItem',
+              attrs: { checked: true },
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Buy SSD' }] }],
+            },
+            {
+              type: 'taskItem',
+              attrs: { checked: false },
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'Desk upgrades' }] },
+                {
+                  type: 'taskList',
+                  content: [
+                    {
+                      type: 'taskItem',
+                      attrs: { checked: false },
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Light bar' }] }],
+                    },
+                    {
+                      type: 'taskItem',
+                      attrs: { checked: true },
+                      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Desk mat' }] }],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'First bullet' }] }],
+            },
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Second bullet' }] }],
+            },
+          ],
+        },
+        {
+          type: 'orderedList',
+          attrs: { start: 1 },
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Step one' }] }],
+            },
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Step two' }] }],
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(tiptapJsonToMarkdown(doc)).toBe(
+      [
+        '- [x] Buy SSD',
+        '- [ ] Desk upgrades',
+        '  - [ ] Light bar',
+        '  - [x] Desk mat',
+        '',
+        '- First bullet',
+        '- Second bullet',
+        '',
+        '1. Step one',
+        '2. Step two',
+      ].join('\n')
+    );
+  });
+
+  it('serializes headings, inline marks, blockquotes, and code blocks', () => {
+    const doc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Architecture' }],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Supports ' },
+            { type: 'text', text: 'bold', marks: [{ type: 'bold' }] },
+            { type: 'text', text: ', ' },
+            { type: 'text', text: 'italic', marks: [{ type: 'italic' }] },
+            { type: 'text', text: ', ' },
+            { type: 'text', text: 'underlined', marks: [{ type: 'underline' }] },
+            { type: 'text', text: ', ' },
+            { type: 'text', text: 'code()', marks: [{ type: 'code' }] },
+            { type: 'text', text: ', and ' },
+            {
+              type: 'text',
+              text: 'links',
+              marks: [{ type: 'link', attrs: { href: 'https://example.com' } }],
+            },
+            { type: 'text', text: '.' },
+          ],
+        },
+        {
+          type: 'blockquote',
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Keep it local-first.' }] },
+          ],
+        },
+        {
+          type: 'codeBlock',
+          attrs: { language: 'ts' },
+          content: [{ type: 'text', text: 'const ready = true;' }],
+        },
+      ],
+    };
+
+    expect(tiptapJsonToMarkdown(doc)).toBe(
+      [
+        '## Architecture',
+        '',
+        'Supports **bold**, *italic*, <u>underlined</u>, `code()`, and [links](https://example.com).',
+        '',
+        '> Keep it local-first.',
+        '',
+        '```ts',
+        'const ready = true;',
+        '```',
+      ].join('\n')
+    );
   });
 });
