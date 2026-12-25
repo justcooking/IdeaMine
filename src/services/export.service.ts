@@ -38,6 +38,178 @@ export interface FullVaultExportBundle {
   relationships: Array<{ id: string; idea_a_id: string; idea_b_id: string; created_at: string }>;
 }
 
+interface TiptapMark {
+  type?: string;
+  attrs?: Record<string, unknown>;
+}
+
+interface TiptapNode {
+  type?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  marks?: TiptapMark[];
+  content?: TiptapNode[];
+}
+
+function renderInlineMarks(text: string, marks?: TiptapMark[]): string {
+  if (!marks || marks.length === 0) return text;
+
+  const has = (type: string) => marks.some((m) => m.type === type);
+  let out = text;
+
+  if (has('code')) {
+    const fence = out.includes('`') ? '``' : '`';
+    out = `${fence}${out}${fence}`;
+  }
+  if (has('bold')) out = `**${out}**`;
+  if (has('italic')) out = `*${out}*`;
+  if (has('strike')) out = `~~${out}~~`;
+  if (has('underline')) out = `<u>${out}</u>`;
+
+  const linkMark = marks.find((m) => m.type === 'link');
+  const href = typeof linkMark?.attrs?.href === 'string' ? linkMark.attrs.href : null;
+  if (href) {
+    out = `[${out}](${href})`;
+  }
+
+  return out;
+}
+
+function renderInlineNodes(nodes?: TiptapNode[]): string {
+  if (!nodes || nodes.length === 0) return '';
+  return nodes
+    .map((node) => {
+      if (node.type === 'text') {
+        return renderInlineMarks(node.text ?? '', node.marks);
+      }
+      if (node.type === 'hardBreak') {
+        return '  \n';
+      }
+      if (node.content) {
+        return renderInlineNodes(node.content);
+      }
+      return '';
+    })
+    .join('');
+}
+
+function renderListItem(node: TiptapNode, prefix: string, depth: number): string {
+  const indent = '  '.repeat(depth);
+  const children = node.content ?? [];
+  if (children.length === 0) {
+    return `${indent}${prefix}`.trimEnd();
+  }
+
+  const lines: string[] = [];
+  children.forEach((child, idx) => {
+    if (
+      child.type === 'bulletList' ||
+      child.type === 'orderedList' ||
+      child.type === 'taskList'
+    ) {
+      const nested = renderList(child, depth + 1);
+      if (nested) {
+        if (idx === 0) {
+          lines.push(`${indent}${prefix}`.trimEnd());
+        }
+        lines.push(nested);
+      }
+      return;
+    }
+
+    const rendered = renderBlock(child, depth);
+    if (idx === 0) {
+      const subLines = rendered.split('\n');
+      lines.push(`${indent}${prefix}${subLines[0] ?? ''}`);
+      for (let i = 1; i < subLines.length; i++) {
+        lines.push(`${indent}  ${subLines[i]}`);
+      }
+    } else if (rendered) {
+      for (const subLine of rendered.split('\n')) {
+        lines.push(`${indent}  ${subLine}`);
+      }
+    }
+  });
+
+  return lines.join('\n');
+}
+
+function renderList(node: TiptapNode, depth = 0): string {
+  const items = node.content ?? [];
+  if (items.length === 0) return '';
+
+  if (node.type === 'orderedList') {
+    const start = typeof node.attrs?.start === 'number' ? node.attrs.start : 1;
+    return items
+      .map((item, idx) => renderListItem(item, `${start + idx}. `, depth))
+      .join('\n');
+  }
+
+  if (node.type === 'taskList') {
+    return items
+      .map((item) => {
+        const checked = item.attrs?.checked === true;
+        return renderListItem(item, checked ? '- [x] ' : '- [ ] ', depth);
+      })
+      .join('\n');
+  }
+
+  return items.map((item) => renderListItem(item, '- ', depth)).join('\n');
+}
+
+function renderBlock(node: TiptapNode, depth = 0): string {
+  switch (node.type) {
+    case 'paragraph':
+      return renderInlineNodes(node.content);
+    case 'heading': {
+      const rawLevel = typeof node.attrs?.level === 'number' ? node.attrs.level : 1;
+      const level = Math.max(1, Math.min(6, rawLevel));
+      return `${'#'.repeat(level)} ${renderInlineNodes(node.content)}`;
+    }
+    case 'bulletList':
+    case 'orderedList':
+    case 'taskList':
+      return renderList(node, depth);
+    case 'blockquote': {
+      const inner = (node.content ?? [])
+        .map((child) => renderBlock(child, depth))
+        .filter(Boolean)
+        .join('\n\n');
+      if (!inner) return '';
+      return inner
+        .split('\n')
+        .map((line) => (line ? `> ${line}` : '>'))
+        .join('\n');
+    }
+    case 'codeBlock': {
+      const lang = typeof node.attrs?.language === 'string' ? node.attrs.language : '';
+      const code = (node.content ?? []).map((c) => c.text ?? '').join('');
+      return `\`\`\`${lang}\n${code}\n\`\`\``;
+    }
+    case 'horizontalRule':
+      return '---';
+    default:
+      if (node.content) {
+        return node.content
+          .map((child) => renderBlock(child, depth))
+          .filter(Boolean)
+          .join('\n\n');
+      }
+      return node.text ?? '';
+  }
+}
+
+export function tiptapJsonToMarkdown(
+  contentJson: Record<string, unknown> | null | undefined
+): string {
+  if (!contentJson || typeof contentJson !== 'object') return '';
+  const root = contentJson as TiptapNode;
+  const blocks = (root.content ?? [])
+    .map((node) => renderBlock(node, 0))
+    .filter((block) => block.trim().length > 0);
+  return blocks.join('\n\n').trim();
+}
+
 export function triggerFileDownload(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -91,11 +263,16 @@ export function serializeIdeaToMarkdown(
     lines.push(idea.description);
   }
 
-  if (idea.content_text) {
+  const formattedText =
+    (idea.content_json ? tiptapJsonToMarkdown(idea.content_json) : '') ||
+    idea.content_text?.trim() ||
+    '';
+
+  if (formattedText) {
     lines.push('');
     lines.push('## Text');
     lines.push('');
-    lines.push(idea.content_text);
+    lines.push(formattedText);
   }
 
   if (entries.length > 0) {
