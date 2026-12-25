@@ -324,6 +324,39 @@ export function IdeaDetailPage() {
     []
   );
 
+  const handleReadModeTaskToggle = useCallback(
+    async (nextJson: Record<string, unknown>, nextText: string) => {
+      if (!idea) return;
+      const previousIdea = idea;
+      const optimistic: Idea = {
+        ...idea,
+        content_json: nextJson,
+        content_text: nextText || null,
+      };
+      setIdea(optimistic);
+      setContentJson(nextJson);
+      setContentText(nextText);
+      try {
+        const updated = await updateIdea(idea.id, {
+          content_json: nextJson,
+          content_text: nextText || null,
+        });
+        setIdea(updated);
+        setContentJson(updated.content_json ?? null);
+        setContentText(updated.content_text ?? '');
+      } catch (err) {
+        setIdea(previousIdea);
+        setContentJson(previousIdea.content_json ?? null);
+        setContentText(previousIdea.content_text ?? '');
+        showToast(
+          err instanceof Error ? err.message : 'Failed to save checklist change.',
+          'error'
+        );
+      }
+    },
+    [idea, showToast]
+  );
+
   if (loading) {
     return (
       <div className="max-w-3xl space-y-4">
@@ -559,6 +592,7 @@ export function IdeaDetailPage() {
         onCategoryChange={setCategoryId}
         onStatusChange={setStatus}
         onRequestEdit={() => setEditing(true)}
+        onTaskToggle={handleReadModeTaskToggle}
       />
 
       <IdeaOrganisationPanels
@@ -598,7 +632,7 @@ export function IdeaDetailPage() {
         ideaId={idea.id}
         related={related}
         onRefresh={async () => {
-          setRelated(await listRelatedIdeas(idea.id));
+          if (id) setRelated(await listRelatedIdeas(id));
         }}
       />
 

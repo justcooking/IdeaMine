@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { CheckSquare, Star } from 'lucide-react';
 import type { Idea } from '../../types/domain';
 import { cn, formatRelativeDate } from '../../lib/utils';
 import { Badge, StatusBadge } from '../../components/ui/Badge';
+import { getTaskStats } from '../../components/editor/tiptapConfig';
 
 interface IdeaCardProps {
   idea: Idea;
@@ -19,6 +20,7 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
   };
 
   const excerpt = idea.description || idea.content_text;
+  const taskStats = getTaskStats(idea.content_json);
 
   return (
     <Link
@@ -70,6 +72,22 @@ export function IdeaCard({ idea, layout, onToggleFavourite }: IdeaCardProps) {
           <Badge colorDot={idea.category.color}>{idea.category.name}</Badge>
         )}
         {idea.status && <StatusBadge status={idea.status} />}
+        {taskStats.total > 0 && (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono-meta text-[11px] font-medium',
+              taskStats.completed === taskStats.total
+                ? 'bg-accent-soft text-accent'
+                : 'bg-raised text-ink-secondary'
+            )}
+            title={`${taskStats.completed} of ${taskStats.total} tasks completed`}
+          >
+            <CheckSquare className="h-3 w-3" strokeWidth={1.75} />
+            <span>
+              {taskStats.completed}/{taskStats.total}
+            </span>
+          </span>
+        )}
         {idea.tags &&
           idea.tags.slice(0, 3).map((tag) => (
             <span

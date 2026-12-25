@@ -23,6 +23,7 @@ interface IdeaContentCardProps {
   onCategoryChange: (value: string) => void;
   onStatusChange: (value: IdeaStatus | '') => void;
   onRequestEdit?: () => void;
+  onTaskToggle?: (json: Record<string, unknown>, text: string) => void;
 }
 
 export function IdeaContentCard({
@@ -41,13 +42,16 @@ export function IdeaContentCard({
   onCategoryChange,
   onStatusChange,
   onRequestEdit,
+  onTaskToggle,
 }: IdeaContentCardProps) {
   const selectClass =
     'h-10 rounded-lg border border-strong bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none';
 
   const handleReadAreaClick = (e: React.MouseEvent) => {
     if (!onRequestEdit) return;
-    if ((e.target as HTMLElement).closest('a, button')) return;
+    if ((e.target as HTMLElement).closest('a, button, input, label, ul[data-type="taskList"]')) {
+      return;
+    }
     if (window.getSelection()?.toString()) return;
     onRequestEdit();
   };
@@ -184,6 +188,7 @@ export function IdeaContentCard({
                 <RichTextViewer
                   contentJson={idea.content_json}
                   contentText={idea.content_text}
+                  onTaskToggle={onTaskToggle}
                 />
               </div>
             )}

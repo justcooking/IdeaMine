@@ -1,9 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Link from '@tiptap/extension-link';
-import Placeholder from '@tiptap/extension-placeholder';
 import {
   Bold,
   Check,
@@ -15,18 +11,21 @@ import {
   Link2,
   List,
   ListOrdered,
+  ListTodo,
   Quote,
   Underline as UnderlineIcon,
   Unlink,
   X,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { createEditorExtensions, plainTextToHtml } from './tiptapConfig';
 
 interface RichTextEditorProps {
   initialJson: Record<string, unknown> | null;
   initialText?: string | null;
   onChange: (json: Record<string, unknown>, text: string) => void;
   placeholder?: string;
+  minHeightClass?: string;
 }
 
 interface ToolbarBtnProps {
@@ -61,29 +60,15 @@ export function RichTextEditor({
   initialText,
   onChange,
   placeholder = 'Write out your idea, architecture, or notes...',
+  minHeightClass = 'min-h-[200px]',
 }: RichTextEditorProps) {
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const linkInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-      }),
-      Underline,
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          rel: 'noopener noreferrer',
-          target: '_blank',
-        },
-      }),
-      Placeholder.configure({ placeholder }),
-    ],
-    content:
-      initialJson ??
-      (initialText ? `<p>${initialText.replace(/\n/g, '</p><p>')}</p>` : ''),
+    extensions: createEditorExtensions({ placeholder }),
+    content: initialJson ?? (initialText ? plainTextToHtml(initialText) : ''),
     onUpdate: ({ editor: ed }) => {
       onChange(ed.getJSON() as Record<string, unknown>, ed.getText());
     },
@@ -206,6 +191,13 @@ export function RichTextEditor({
           <ListOrdered className="h-4 w-4" />
         </ToolbarBtn>
         <ToolbarBtn
+          active={editor.isActive('taskList')}
+          onClick={() => editor.chain().focus().toggleTaskList().run()}
+          label="Checklist"
+        >
+          <ListTodo className="h-4 w-4" />
+        </ToolbarBtn>
+        <ToolbarBtn
           active={editor.isActive('blockquote')}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           label="Blockquote"
@@ -289,7 +281,7 @@ export function RichTextEditor({
 
       <EditorContent
         editor={editor}
-        className="tiptap-content p-4 min-h-[200px] text-sm text-ink"
+        className={cn('tiptap-content p-4 text-sm text-ink', minHeightClass)}
       />
     </div>
   );

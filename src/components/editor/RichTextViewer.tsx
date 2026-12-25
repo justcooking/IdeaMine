@@ -1,42 +1,54 @@
-import { useMemo } from 'react';
-import { generateHTML } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Link from '@tiptap/extension-link';
-import DOMPurify from 'dompurify';
+import { useEffect, useRef } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
+import { createEditorExtensions } from './tiptapConfig';
 
 interface RichTextViewerProps {
   contentJson: Record<string, unknown> | null;
   contentText: string | null;
+  onTaskToggle?: (json: Record<string, unknown>, text: string) => void;
 }
 
-export function RichTextViewer({ contentJson, contentText }: RichTextViewerProps) {
-  const sanitizedHtml = useMemo(() => {
-    if (!contentJson) return null;
-    try {
-      const rawHtml = generateHTML(contentJson, [
-        StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-        Underline,
-        Link.configure({
-          HTMLAttributes: {
-            rel: 'noopener noreferrer',
-            target: '_blank',
-          },
-        }),
-      ]);
-      return DOMPurify.sanitize(rawHtml, {
-        ADD_ATTR: ['target', 'rel'],
-      });
-    } catch {
-      return null;
-    }
-  }, [contentJson]);
+export function RichTextViewer({
+  contentJson,
+  contentText,
+  onTaskToggle,
+}: RichTextViewerProps) {
+  const onTaskToggleRef = useRef(onTaskToggle);
+  const syncingRef = useRef(false);
 
-  if (sanitizedHtml) {
+  useEffect(() => {
+    onTaskToggleRef.current = onTaskToggle;
+  }, [onTaskToggle]);
+
+  const editor = useEditor({
+    editable: false,
+    extensions: createEditorExtensions({
+      allowReadOnlyTaskToggle: Boolean(onTaskToggle),
+    }),
+    content: contentJson ?? '',
+    onUpdate: ({ editor: ed }) => {
+      if (syncingRef.current) return;
+      onTaskToggleRef.current?.(ed.getJSON() as Record<string, unknown>, ed.getText());
+    },
+  });
+
+  useEffect(() => {
+    if (!editor || !contentJson) return;
+    const current = JSON.stringify(editor.getJSON());
+    const incoming = JSON.stringify(contentJson);
+    if (current !== incoming) {
+      syncingRef.current = true;
+      editor.commands.setContent(contentJson);
+      syncingRef.current = false;
+    }
+  }, [editor, contentJson]);
+
+  if (contentJson) {
+    if (!editor) return null;
     return (
-      <div
+      <EditorContent
+        editor={editor}
         className="tiptap-content text-sm leading-relaxed text-ink"
-        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
       />
     );
   }

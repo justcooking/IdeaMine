@@ -40,7 +40,9 @@ export function readPendingDraft(fetchedIdea: Idea): IdeaDraft | null {
       typeof parsed.title === 'string' &&
       (parsed.title !== fetchedIdea.title ||
         (parsed.description ?? '') !== (fetchedIdea.description ?? '') ||
-        (parsed.contentText ?? '') !== (fetchedIdea.content_text ?? ''))
+        (parsed.contentText ?? '') !== (fetchedIdea.content_text ?? '') ||
+        JSON.stringify(parsed.contentJson ?? null) !==
+          JSON.stringify(fetchedIdea.content_json ?? null))
     ) {
       return {
         title: parsed.title,
@@ -87,6 +89,7 @@ export function useIdeaAutoSave({
     (title !== idea.title ||
       description !== (idea.description ?? '') ||
       contentText !== (idea.content_text ?? '') ||
+      JSON.stringify(contentJson ?? null) !== JSON.stringify(idea.content_json ?? null) ||
       categoryId !== (idea.category_id ?? '') ||
       status !== (idea.status ?? ''));
 
