@@ -1,5 +1,6 @@
 package me.nejadihsan.ideamine
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -24,11 +25,16 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebViewAssetLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.nejadihsan.ideamine.bridge.IdeaMineJsBridge
 import me.nejadihsan.ideamine.data.IdeaMineDatabase
 import me.nejadihsan.ideamine.data.VaultSessionStore
@@ -37,6 +43,12 @@ import me.nejadihsan.ideamine.sync.IdeaSyncWorker
 
 class MainActivity : AppCompatActivity() {
 
+    private data class PendingExport(
+        val filename: String,
+        val content: String,
+        val mimeType: String
+    )
+
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var lockOverlay: LinearLayout
@@ -44,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var database: IdeaMineDatabase
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingExport: PendingExport? = null
     private var isUnlockedThisSession = false
     private var wentToBackground = false
 
@@ -52,6 +65,43 @@ class MainActivity : AppCompatActivity() {
     ) { uri: Uri? ->
         filePathCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
         filePathCallback = null
+    }
+
+    private val legacyExportPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        val export = pendingExport
+        pendingExport = null
+        if (export == null) return@registerForActivityResult
+
+        if (!granted) {
+            Toast.makeText(
+                this,
+                "Storage permission is required to save exports to Downloads.",
+                Toast.LENGTH_LONG
+            ).show()
+            return@registerForActivityResult
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val savedName = runCatching {
+                IdeaMineJsBridge.saveFileToDownloads(
+                    context = applicationContext,
+                    filename = export.filename,
+                    content = export.content,
+                    mimeType = export.mimeType
+                )
+            }.getOrNull()
+
+            withContext(Dispatchers.Main) {
+                val msg = if (savedName != null) {
+                    "Saved to Downloads/$savedName"
+                } else {
+                    "Could not save export to Downloads."
+                }
+                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private val syncReceiver = object : BroadcastReceiver() {
@@ -155,7 +205,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.addJavascriptInterface(
-            IdeaMineJsBridge(this, sessionStore, database),
+            IdeaMineJsBridge(
+                context = this,
+                sessionStore = sessionStore,
+                database = database,
+                onRequestLegacyExport = { filename, content, mimeType ->
+                    if (!isFinishing && !isDestroyed) {
+                        pendingExport = PendingExport(filename, content, mimeType)
+                        legacyExportPermissionLauncher.launch(
+                            Manifest.permission.WRITE_EXTERNAL_STORAGE
+                        )
+                    }
+                }
+            ),
             "IdeaMineNative"
         )
 

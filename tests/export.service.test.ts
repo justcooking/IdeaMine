@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/lib/supabase', () => ({
   supabase: {},
@@ -8,6 +8,7 @@ vi.mock('../src/lib/supabase', () => ({
 import {
   serializeIdeaToMarkdown,
   tiptapJsonToMarkdown,
+  triggerFileDownload,
 } from '../src/services/export.service';
 import type {
   Attachment,
@@ -330,5 +331,71 @@ describe('tiptapJsonToMarkdown', () => {
         '```',
       ].join('\n')
     );
+  });
+});
+
+describe('triggerFileDownload', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('routes downloads through window.IdeaMineNative.exportFile on Android', () => {
+    const exportFile = vi.fn(() => true);
+    const createObjectURL = vi.fn();
+    vi.stubGlobal('window', { IdeaMineNative: { exportFile } });
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
+
+    triggerFileDownload('ideamine-note.md', '# Note', 'text/markdown;charset=utf-8');
+
+    expect(exportFile).toHaveBeenCalledWith(
+      'ideamine-note.md',
+      '# Note',
+      'text/markdown;charset=utf-8'
+    );
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('throws when native Android export fails', () => {
+    const exportFile = vi.fn(() => false);
+    vi.stubGlobal('window', { IdeaMineNative: { exportFile } });
+
+    expect(() =>
+      triggerFileDownload('ideamine-note.json', '{}', 'application/json')
+    ).toThrow(/Could not save export to Downloads/i);
+  });
+
+  it('throws an update message on older Android shells without exportFile', () => {
+    vi.stubGlobal('window', { IdeaMineNative: {} });
+
+    expect(() =>
+      triggerFileDownload('ideamine-note.md', '# Note', 'text/markdown;charset=utf-8')
+    ).toThrow(/Update the IdeaMine Android app/i);
+  });
+
+  it('falls back to Blob download in standard browsers', () => {
+    const click = vi.fn();
+    const anchor = { href: '', download: '', click };
+    const appendChild = vi.fn();
+    const removeChild = vi.fn();
+    const createObjectURL = vi.fn(() => 'blob:mock-url');
+    const revokeObjectURL = vi.fn();
+
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', {
+      createElement: vi.fn(() => anchor),
+      body: { appendChild, removeChild },
+    });
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+
+    triggerFileDownload('ideamine-note.md', '# Note', 'text/markdown;charset=utf-8');
+
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(anchor.href).toBe('blob:mock-url');
+    expect(anchor.download).toBe('ideamine-note.md');
+    expect(appendChild).toHaveBeenCalledWith(anchor);
+    expect(click).toHaveBeenCalledOnce();
+    expect(removeChild).toHaveBeenCalledWith(anchor);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
   });
 });

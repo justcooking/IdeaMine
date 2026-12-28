@@ -8,7 +8,10 @@ interface IdeaMineNativeBridge {
   triggerSync(): void;
   getAppVersion?: () => string;
   getAppVersionCode?: () => number;
+  exportFile?: (filename: string, content: string, mimeType: string) => boolean;
 }
+
+export type NativeExportResult = 'saved' | 'failed' | 'unavailable';
 
 declare global {
   interface Window {
@@ -88,5 +91,25 @@ export function getNativeAppVersion(): { version: string; versionCode: number } 
     return { version, versionCode: versionCode ?? 0 };
   } catch {
     return null;
+  }
+}
+
+export function exportNativeFile(
+  filename: string,
+  content: string,
+  mimeType: string
+): NativeExportResult {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.exportFile !== 'function'
+  ) {
+    return 'unavailable';
+  }
+  try {
+    return window.IdeaMineNative.exportFile(filename, content, mimeType)
+      ? 'saved'
+      : 'failed';
+  } catch {
+    return 'failed';
   }
 }
