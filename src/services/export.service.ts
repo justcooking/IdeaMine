@@ -1,3 +1,4 @@
+import { exportNativeFile, isNativeAndroidApp } from '../lib/nativeBridge';
 import { supabase } from '../lib/supabase';
 import type {
   Attachment,
@@ -211,6 +212,17 @@ export function tiptapJsonToMarkdown(
 }
 
 export function triggerFileDownload(filename: string, content: string, mimeType: string): void {
+  const nativeResult = exportNativeFile(filename, content, mimeType);
+  if (nativeResult === 'saved') {
+    return;
+  }
+  if (nativeResult === 'failed') {
+    throw new Error('Could not save export to Downloads.');
+  }
+  if (isNativeAndroidApp()) {
+    throw new Error('Update the IdeaMine Android app to save exports to Downloads.');
+  }
+
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
