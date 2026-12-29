@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/build-android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'scripts/sync-android-www.mjs'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: Build & sync web bundle into Android assets
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+        run: npm run build:android
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Android APK
+        id: gradle_build
+        working-directory: android
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
+          IDEAMINE_KEYSTORE_BASE64: ${{ secrets.IDEAMINE_KEYSTORE_BASE64 }}
+          IDEAMINE_KEYSTORE_PASSWORD: ${{ secrets.IDEAMINE_KEYSTORE_PASSWORD }}
+          IDEAMINE_KEY_ALIAS: ${{ secrets.IDEAMINE_KEY_ALIAS }}
+          IDEAMINE_KEY_PASSWORD: ${{ secrets.IDEAMINE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$IDEAMINE_KEYSTORE_BASE64" ] && [ -n "$IDEAMINE_KEYSTORE_PASSWORD" ] && [ -n "$IDEAMINE_KEY_ALIAS" ] && [ -n "$IDEAMINE_KEY_PASSWORD" ]; then
+            echo "$IDEAMINE_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.keystore"
+            export IDEAMINE_KEYSTORE_PATH="${{ runner.temp }}/release.keystore"
+            gradle assembleRelease --no-daemon
+            echo "apk_path=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+          else
+            gradle assembleDebug --no-daemon
+            echo "apk_path=android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ideamine-android-${{ steps.gradle_build.outputs.variant }}-apk
+          path: ${{ steps.gradle_build.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 30
