@@ -9,9 +9,28 @@ interface IdeaMineNativeBridge {
   getAppVersion?: () => string;
   getAppVersionCode?: () => number;
   exportFile?: (filename: string, content: string, mimeType: string) => boolean;
+  checkForApkUpdate?: () => string;
+  downloadAndInstallApk?: () => boolean;
+  getApkUpdateState?: () => string;
 }
 
 export type NativeExportResult = 'saved' | 'failed' | 'unavailable';
+
+export interface NativeApkCheckResult {
+  status: 'available' | 'latest' | 'error';
+  remoteVersion?: string;
+  versionName: string;
+  versionCode: number;
+  message?: string;
+}
+
+export type NativeApkUpdateState =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'downloading'; percent: number }
+  | { state: 'verifying' }
+  | { state: 'ready_to_install'; tag: string }
+  | { state: 'failed'; message: string };
 
 declare global {
   interface Window {
@@ -111,5 +130,98 @@ export function exportNativeFile(
       : 'failed';
   } catch {
     return 'failed';
+  }
+}
+
+export function hasNativeApkUpdater(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.IdeaMineNative?.checkForApkUpdate === 'function' &&
+    typeof window.IdeaMineNative?.downloadAndInstallApk === 'function' &&
+    typeof window.IdeaMineNative?.getApkUpdateState === 'function'
+  );
+}
+
+export function checkNativeApkUpdate(): NativeApkCheckResult | null {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.checkForApkUpdate !== 'function'
+  ) {
+    return null;
+  }
+  try {
+    const raw = window.IdeaMineNative.checkForApkUpdate();
+    const parsed = JSON.parse(raw) as Partial<NativeApkCheckResult>;
+    if (
+      parsed.status !== 'available' &&
+      parsed.status !== 'latest' &&
+      parsed.status !== 'error'
+    ) {
+      return null;
+    }
+    return {
+      status: parsed.status,
+      remoteVersion: typeof parsed.remoteVersion === 'string' ? parsed.remoteVersion : undefined,
+      versionName: typeof parsed.versionName === 'string' ? parsed.versionName : '',
+      versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : 0,
+      message: typeof parsed.message === 'string' ? parsed.message : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function downloadAndInstallNativeApk(): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.downloadAndInstallApk !== 'function'
+  ) {
+    return false;
+  }
+  try {
+    return Boolean(window.IdeaMineNative.downloadAndInstallApk());
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeApkUpdateState(): NativeApkUpdateState {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.getApkUpdateState !== 'function'
+  ) {
+    return { state: 'idle' };
+  }
+  try {
+    const raw = window.IdeaMineNative.getApkUpdateState();
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    switch (parsed.state) {
+      case 'checking':
+        return { state: 'checking' };
+      case 'downloading':
+        return {
+          state: 'downloading',
+          percent: typeof parsed.percent === 'number' ? parsed.percent : -1,
+        };
+      case 'verifying':
+        return { state: 'verifying' };
+      case 'ready_to_install':
+        return {
+          state: 'ready_to_install',
+          tag: typeof parsed.tag === 'string' ? parsed.tag : '',
+        };
+      case 'failed':
+        return {
+          state: 'failed',
+          message:
+            typeof parsed.message === 'string'
+              ? parsed.message
+              : 'Download failed. Try again.',
+        };
+      default:
+        return { state: 'idle' };
+    }
+  } catch {
+    return { state: 'idle' };
   }
 }
