@@ -34,6 +34,20 @@ import java.util.Locale
 sealed class UpdateProgress {
     data object Idle : UpdateProgress()
     data object Checking : UpdateProgress()
+    data class Available(
+        val remoteVersion: String,
+        val versionName: String,
+        val versionCode: Long
+    ) : UpdateProgress()
+    data class UpToDate(
+        val versionName: String,
+        val versionCode: Long
+    ) : UpdateProgress()
+    data class CheckFailed(
+        val message: String,
+        val versionName: String,
+        val versionCode: Long
+    ) : UpdateProgress()
     data class Downloading(val percent: Int) : UpdateProgress()
     data object Verifying : UpdateProgress()
     data class ReadyToInstall(
@@ -71,6 +85,7 @@ class ApkUpdater(
     private val lock = Any()
     @Volatile
     private var activeConnection: HttpURLConnection? = null
+    private var checkJob: Job? = null
     private var downloadJob: Job? = null
 
     fun updatesDir(): File = File(appContext.cacheDir, UPDATES_DIR_NAME)
@@ -107,6 +122,60 @@ class ApkUpdater(
         )
     }
 
+    fun startCheck(scope: CoroutineScope): Boolean {
+        synchronized(lock) {
+            val current = _progress.value
+            if (current is UpdateProgress.Checking ||
+                current is UpdateProgress.Downloading ||
+                current is UpdateProgress.Verifying
+            ) {
+                return false
+            }
+
+            _progress.value = UpdateProgress.Checking
+            checkJob = scope.launch(Dispatchers.IO) {
+                try {
+                    val versionName = getInstalledVersionName()
+                    val versionCode = getInstalledVersionCode()
+                    when (val result = checkForUpdate(force = true)) {
+                        is CheckResult.UpdateAvailable -> {
+                            _progress.value = UpdateProgress.Available(
+                                remoteVersion = result.release.remoteVersion,
+                                versionName = versionName,
+                                versionCode = versionCode
+                            )
+                        }
+                        is CheckResult.UpToDate -> {
+                            _progress.value = UpdateProgress.UpToDate(
+                                versionName = versionName,
+                                versionCode = versionCode
+                            )
+                        }
+                        is CheckResult.Error -> {
+                            _progress.value = UpdateProgress.CheckFailed(
+                                message = result.message,
+                                versionName = versionName,
+                                versionCode = versionCode
+                            )
+                        }
+                        is CheckResult.Skipped -> {
+                            _progress.value = UpdateProgress.CheckFailed(
+                                message = "Could not check for updates right now",
+                                versionName = versionName,
+                                versionCode = versionCode
+                            )
+                        }
+                    }
+                } finally {
+                    synchronized(lock) {
+                        checkJob = null
+                    }
+                }
+            }
+            return true
+        }
+    }
+
     suspend fun checkForUpdate(force: Boolean): CheckResult = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         cleanupExpiredApks(now)
@@ -134,12 +203,6 @@ class ApkUpdater(
             }
         }
 
-        val prevState = _progress.value
-        val isBusy = prevState is UpdateProgress.Downloading || prevState is UpdateProgress.Verifying
-        if (!isBusy) {
-            _progress.value = UpdateProgress.Checking
-        }
-
         try {
             val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -161,7 +224,6 @@ class ApkUpdater(
                     HttpURLConnection.HTTP_NOT_MODIFIED -> {
                         store.lastCheckAt = now
                         val cached = getCachedReleaseIfNewer()
-                        if (!isBusy) _progress.value = UpdateProgress.Idle
                         return@withContext if (cached != null) {
                             CheckResult.UpdateAvailable(cached)
                         } else {
@@ -172,7 +234,6 @@ class ApkUpdater(
                     HttpURLConnection.HTTP_FORBIDDEN, 429 -> {
                         val backoffUntil = computeRateLimitBackoff(conn, now)
                         store.nextCheckAfter = backoffUntil
-                        if (!isBusy) _progress.value = UpdateProgress.Idle
                         return@withContext if (force) {
                             CheckResult.Error("Could not check for updates right now")
                         } else {
@@ -186,7 +247,6 @@ class ApkUpdater(
                         val parsed = parseRelease(body)
                         if (parsed == null) {
                             // Keep cached release intact on parse failure or unexpected shape
-                            if (!isBusy) _progress.value = UpdateProgress.Idle
                             return@withContext CheckResult.UpToDate
                         }
                         store.saveRelease(
@@ -198,7 +258,6 @@ class ApkUpdater(
                             publishedAt = parsed.publishedAt,
                             checkedAt = now
                         )
-                        if (!isBusy) _progress.value = UpdateProgress.Idle
                         val isNewer = compareVersions(
                             parsed.remoteVersion,
                             getInstalledVersionName()
@@ -211,7 +270,6 @@ class ApkUpdater(
                     }
 
                     else -> {
-                        if (!isBusy) _progress.value = UpdateProgress.Idle
                         return@withContext if (force) {
                             CheckResult.Error("Could not check for updates right now")
                         } else {
@@ -224,7 +282,6 @@ class ApkUpdater(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Update check failed", e)
-            if (!isBusy) _progress.value = UpdateProgress.Idle
             return@withContext if (force) {
                 CheckResult.Error("Could not check for updates right now")
             } else {
@@ -239,7 +296,10 @@ class ApkUpdater(
     ): Boolean {
         synchronized(lock) {
             val current = _progress.value
-            if (current is UpdateProgress.Downloading || current is UpdateProgress.Verifying) {
+            if (current is UpdateProgress.Checking ||
+                current is UpdateProgress.Downloading ||
+                current is UpdateProgress.Verifying
+            ) {
                 return false
             }
             if (current is UpdateProgress.ReadyToInstall) {
@@ -315,6 +375,23 @@ class ApkUpdater(
         when (val state = _progress.value) {
             is UpdateProgress.Idle -> obj.put("state", "idle")
             is UpdateProgress.Checking -> obj.put("state", "checking")
+            is UpdateProgress.Available -> {
+                obj.put("state", "available")
+                obj.put("remoteVersion", state.remoteVersion)
+                obj.put("versionName", state.versionName)
+                obj.put("versionCode", state.versionCode)
+            }
+            is UpdateProgress.UpToDate -> {
+                obj.put("state", "latest")
+                obj.put("versionName", state.versionName)
+                obj.put("versionCode", state.versionCode)
+            }
+            is UpdateProgress.CheckFailed -> {
+                obj.put("state", "check_error")
+                obj.put("message", state.message)
+                obj.put("versionName", state.versionName)
+                obj.put("versionCode", state.versionCode)
+            }
             is UpdateProgress.Downloading -> {
                 obj.put("state", "downloading")
                 obj.put("percent", state.percent)

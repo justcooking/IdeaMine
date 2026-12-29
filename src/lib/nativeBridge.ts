@@ -17,7 +17,7 @@ interface IdeaMineNativeBridge {
 export type NativeExportResult = 'saved' | 'failed' | 'unavailable';
 
 export interface NativeApkCheckResult {
-  status: 'available' | 'latest' | 'error';
+  status: 'checking' | 'available' | 'latest' | 'error';
   remoteVersion?: string;
   versionName: string;
   versionCode: number;
@@ -27,6 +27,9 @@ export interface NativeApkCheckResult {
 export type NativeApkUpdateState =
   | { state: 'idle' }
   | { state: 'checking' }
+  | { state: 'available'; remoteVersion: string; versionName?: string; versionCode?: number }
+  | { state: 'latest'; versionName?: string; versionCode?: number }
+  | { state: 'check_error'; message: string; versionName?: string; versionCode?: number }
   | { state: 'downloading'; percent: number }
   | { state: 'verifying' }
   | { state: 'ready_to_install'; tag: string }
@@ -153,6 +156,7 @@ export function checkNativeApkUpdate(): NativeApkCheckResult | null {
     const raw = window.IdeaMineNative.checkForApkUpdate();
     const parsed = JSON.parse(raw) as Partial<NativeApkCheckResult>;
     if (
+      parsed.status !== 'checking' &&
       parsed.status !== 'available' &&
       parsed.status !== 'latest' &&
       parsed.status !== 'error'
@@ -198,6 +202,29 @@ export function getNativeApkUpdateState(): NativeApkUpdateState {
     switch (parsed.state) {
       case 'checking':
         return { state: 'checking' };
+      case 'available':
+        return {
+          state: 'available',
+          remoteVersion: typeof parsed.remoteVersion === 'string' ? parsed.remoteVersion : '',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
+      case 'latest':
+        return {
+          state: 'latest',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
+      case 'check_error':
+        return {
+          state: 'check_error',
+          message:
+            typeof parsed.message === 'string'
+              ? parsed.message
+              : 'Could not check for updates right now.',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
       case 'downloading':
         return {
           state: 'downloading',

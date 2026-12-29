@@ -310,6 +310,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 },
                 apkUpdater = apkUpdater,
+                onStartApkUpdateCheck = {
+                    apkUpdater.startCheck(lifecycleScope)
+                },
                 onStartApkUpdateDownload = {
                     apkUpdater.startDownload(lifecycleScope) { ready ->
                         runOnUiThread {

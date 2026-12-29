@@ -23,11 +23,11 @@ describe('nativeBridge APK updater helpers', () => {
     expect(checkNativeApkUpdate()).toBeNull();
   });
 
-  it('parses checkForApkUpdate JSON responses', () => {
+  it('parses non-blocking checkForApkUpdate and progress JSON responses', () => {
     const checkForApkUpdate = vi.fn(() =>
       JSON.stringify({
-        status: 'available',
-        remoteVersion: '1.1.0',
+        status: 'checking',
+        started: true,
         versionName: '1.0.0',
         versionCode: 1,
       })
@@ -47,8 +47,8 @@ describe('nativeBridge APK updater helpers', () => {
 
     expect(hasNativeApkUpdater()).toBe(true);
     expect(checkNativeApkUpdate()).toEqual({
-      status: 'available',
-      remoteVersion: '1.1.0',
+      status: 'checking',
+      remoteVersion: undefined,
       versionName: '1.0.0',
       versionCode: 1,
       message: undefined,
@@ -57,6 +57,66 @@ describe('nativeBridge APK updater helpers', () => {
     expect(getNativeApkUpdateState()).toEqual({
       state: 'downloading',
       percent: 42,
+    });
+  });
+
+  it('parses check result states (checking, available, latest, check_error)', () => {
+    vi.stubGlobal('window', {
+      IdeaMineNative: {
+        getApkUpdateState: vi.fn(() => JSON.stringify({ state: 'checking' })),
+      },
+    });
+    expect(getNativeApkUpdateState()).toEqual({ state: 'checking' });
+
+    vi.stubGlobal('window', {
+      IdeaMineNative: {
+        getApkUpdateState: vi.fn(() =>
+          JSON.stringify({
+            state: 'available',
+            remoteVersion: '1.1.0',
+            versionName: '1.0.0',
+            versionCode: 1,
+          })
+        ),
+      },
+    });
+    expect(getNativeApkUpdateState()).toEqual({
+      state: 'available',
+      remoteVersion: '1.1.0',
+      versionName: '1.0.0',
+      versionCode: 1,
+    });
+
+    vi.stubGlobal('window', {
+      IdeaMineNative: {
+        getApkUpdateState: vi.fn(() =>
+          JSON.stringify({ state: 'latest', versionName: '1.0.0', versionCode: 1 })
+        ),
+      },
+    });
+    expect(getNativeApkUpdateState()).toEqual({
+      state: 'latest',
+      versionName: '1.0.0',
+      versionCode: 1,
+    });
+
+    vi.stubGlobal('window', {
+      IdeaMineNative: {
+        getApkUpdateState: vi.fn(() =>
+          JSON.stringify({
+            state: 'check_error',
+            message: 'Could not check for updates right now',
+            versionName: '1.0.0',
+            versionCode: 1,
+          })
+        ),
+      },
+    });
+    expect(getNativeApkUpdateState()).toEqual({
+      state: 'check_error',
+      message: 'Could not check for updates right now',
+      versionName: '1.0.0',
+      versionCode: 1,
     });
   });
 

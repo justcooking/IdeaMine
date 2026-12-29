@@ -175,7 +175,10 @@ fun UpdateDialogOverlay(
             }
 
             is UpdateProgress.Idle,
-            is UpdateProgress.Checking -> {
+            is UpdateProgress.Checking,
+            is UpdateProgress.Available,
+            is UpdateProgress.UpToDate,
+            is UpdateProgress.CheckFailed -> {
                 AlertDialog(
                     onDismissRequest = onSnooze,
                     title = { Text("Update available") },
