@@ -9,9 +9,31 @@ interface IdeaMineNativeBridge {
   getAppVersion?: () => string;
   getAppVersionCode?: () => number;
   exportFile?: (filename: string, content: string, mimeType: string) => boolean;
+  checkForApkUpdate?: () => string;
+  downloadAndInstallApk?: () => boolean;
+  getApkUpdateState?: () => string;
 }
 
 export type NativeExportResult = 'saved' | 'failed' | 'unavailable';
+
+export interface NativeApkCheckResult {
+  status: 'checking' | 'available' | 'latest' | 'error';
+  remoteVersion?: string;
+  versionName: string;
+  versionCode: number;
+  message?: string;
+}
+
+export type NativeApkUpdateState =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'available'; remoteVersion: string; versionName?: string; versionCode?: number }
+  | { state: 'latest'; versionName?: string; versionCode?: number }
+  | { state: 'check_error'; message: string; versionName?: string; versionCode?: number }
+  | { state: 'downloading'; percent: number }
+  | { state: 'verifying' }
+  | { state: 'ready_to_install'; tag: string }
+  | { state: 'failed'; message: string };
 
 declare global {
   interface Window {
@@ -111,5 +133,122 @@ export function exportNativeFile(
       : 'failed';
   } catch {
     return 'failed';
+  }
+}
+
+export function hasNativeApkUpdater(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.IdeaMineNative?.checkForApkUpdate === 'function' &&
+    typeof window.IdeaMineNative?.downloadAndInstallApk === 'function' &&
+    typeof window.IdeaMineNative?.getApkUpdateState === 'function'
+  );
+}
+
+export function checkNativeApkUpdate(): NativeApkCheckResult | null {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.checkForApkUpdate !== 'function'
+  ) {
+    return null;
+  }
+  try {
+    const raw = window.IdeaMineNative.checkForApkUpdate();
+    const parsed = JSON.parse(raw) as Partial<NativeApkCheckResult>;
+    if (
+      parsed.status !== 'checking' &&
+      parsed.status !== 'available' &&
+      parsed.status !== 'latest' &&
+      parsed.status !== 'error'
+    ) {
+      return null;
+    }
+    return {
+      status: parsed.status,
+      remoteVersion: typeof parsed.remoteVersion === 'string' ? parsed.remoteVersion : undefined,
+      versionName: typeof parsed.versionName === 'string' ? parsed.versionName : '',
+      versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : 0,
+      message: typeof parsed.message === 'string' ? parsed.message : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function downloadAndInstallNativeApk(): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.downloadAndInstallApk !== 'function'
+  ) {
+    return false;
+  }
+  try {
+    return Boolean(window.IdeaMineNative.downloadAndInstallApk());
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeApkUpdateState(): NativeApkUpdateState {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.IdeaMineNative?.getApkUpdateState !== 'function'
+  ) {
+    return { state: 'idle' };
+  }
+  try {
+    const raw = window.IdeaMineNative.getApkUpdateState();
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    switch (parsed.state) {
+      case 'checking':
+        return { state: 'checking' };
+      case 'available':
+        return {
+          state: 'available',
+          remoteVersion: typeof parsed.remoteVersion === 'string' ? parsed.remoteVersion : '',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
+      case 'latest':
+        return {
+          state: 'latest',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
+      case 'check_error':
+        return {
+          state: 'check_error',
+          message:
+            typeof parsed.message === 'string'
+              ? parsed.message
+              : 'Could not check for updates right now.',
+          versionName: typeof parsed.versionName === 'string' ? parsed.versionName : undefined,
+          versionCode: typeof parsed.versionCode === 'number' ? parsed.versionCode : undefined,
+        };
+      case 'downloading':
+        return {
+          state: 'downloading',
+          percent: typeof parsed.percent === 'number' ? parsed.percent : -1,
+        };
+      case 'verifying':
+        return { state: 'verifying' };
+      case 'ready_to_install':
+        return {
+          state: 'ready_to_install',
+          tag: typeof parsed.tag === 'string' ? parsed.tag : '',
+        };
+      case 'failed':
+        return {
+          state: 'failed',
+          message:
+            typeof parsed.message === 'string'
+              ? parsed.message
+              : 'Download failed. Try again.',
+        };
+      default:
+        return { state: 'idle' };
+    }
+  } catch {
+    return { state: 'idle' };
   }
 }

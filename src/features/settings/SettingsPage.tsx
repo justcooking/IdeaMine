@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -18,13 +18,18 @@ import { useAuth, useTheme, useToast } from '../../app/providers';
 import { usePwaInstall } from '../../app/pwaInstall';
 import { supabase } from '../../lib/supabase';
 import {
+  checkNativeApkUpdate,
+  downloadAndInstallNativeApk,
+  getNativeApkUpdateState,
   getNativeAppVersion,
   getNativePendingSyncCount,
+  hasNativeApkUpdater,
   isNativeAndroidApp,
   isNativeBiometricAvailable,
   isNativeBiometricLockEnabled,
   setNativeBiometricLockEnabled,
   triggerNativeSync,
+  type NativeApkUpdateState,
 } from '../../lib/nativeBridge';
 import { exportFullVault } from '../../services/export.service';
 import { importVaultFile } from '../../services/import.service';
@@ -43,6 +48,7 @@ export function SettingsPage() {
 
   const nativeApp = isNativeAndroidApp();
   const nativeVersion = nativeApp ? getNativeAppVersion() : null;
+  const nativeUpdaterAvailable = nativeApp && hasNativeApkUpdater();
   const isOfflineBundle =
     typeof window !== 'undefined' && window.location.hostname === 'appassets.androidplatform.net';
   const biometricAvailable = nativeApp && isNativeBiometricAvailable();
@@ -70,6 +76,144 @@ export function SettingsPage() {
     nativeReleaseUrl?: string;
     nativeReleaseTag?: string;
   }>({ status: 'idle' });
+
+  const [apkProgress, setApkProgress] = useState<NativeApkUpdateState>(() =>
+    nativeUpdaterAvailable ? getNativeApkUpdateState() : { state: 'idle' }
+  );
+  const [checkingApk, setCheckingApk] = useState<boolean>(
+    () => apkProgress.state === 'checking'
+  );
+  const [apkCheckState, setApkCheckState] = useState<{
+    status: 'idle' | 'latest' | 'available' | 'error';
+    remoteVersion?: string;
+    message?: string;
+  }>(() => {
+    if (apkProgress.state === 'available' && apkProgress.remoteVersion) {
+      return { status: 'available', remoteVersion: apkProgress.remoteVersion };
+    }
+    if (apkProgress.state === 'latest') {
+      return { status: 'latest' };
+    }
+    if (apkProgress.state === 'check_error') {
+      return { status: 'error', message: apkProgress.message };
+    }
+    return { status: 'idle' };
+  });
+  const apkPollRef = useRef<number | null>(null);
+
+  const stopApkPolling = () => {
+    if (apkPollRef.current !== null) {
+      window.clearInterval(apkPollRef.current);
+      apkPollRef.current = null;
+    }
+  };
+
+  const applyPolledApkState = (next: NativeApkUpdateState) => {
+    setApkProgress(next);
+    if (next.state === 'available') {
+      setCheckingApk(false);
+      setApkCheckState({
+        status: 'available',
+        remoteVersion: next.remoteVersion,
+      });
+      stopApkPolling();
+    } else if (next.state === 'latest') {
+      setCheckingApk(false);
+      setApkCheckState({ status: 'latest' });
+      stopApkPolling();
+    } else if (next.state === 'check_error') {
+      setCheckingApk(false);
+      setApkCheckState({
+        status: 'error',
+        message: next.message || 'Could not check for updates right now.',
+      });
+      stopApkPolling();
+    } else if (
+      next.state === 'ready_to_install' ||
+      next.state === 'failed' ||
+      next.state === 'idle'
+    ) {
+      setCheckingApk(false);
+      stopApkPolling();
+    }
+  };
+
+  const startApkPolling = () => {
+    stopApkPolling();
+    apkPollRef.current = window.setInterval(() => {
+      applyPolledApkState(getNativeApkUpdateState());
+    }, 500);
+  };
+
+  useEffect(() => {
+    if (
+      nativeUpdaterAvailable &&
+      (apkProgress.state === 'checking' ||
+        apkProgress.state === 'downloading' ||
+        apkProgress.state === 'verifying')
+    ) {
+      startApkPolling();
+    }
+    return () => stopApkPolling();
+  }, [nativeUpdaterAvailable]);
+
+  const handleCheckApkUpdate = () => {
+    if (!nativeUpdaterAvailable) {
+      setApkCheckState({
+        status: 'error',
+        message: 'Update this Android app once from GitHub Releases to enable in-app updates.',
+      });
+      return;
+    }
+
+    const res = checkNativeApkUpdate();
+    if (!res || res.status === 'error') {
+      setCheckingApk(false);
+      setApkCheckState({
+        status: 'error',
+        message: res?.message || 'Could not check for updates right now.',
+      });
+      return;
+    }
+
+    if (res.status === 'checking') {
+      setCheckingApk(true);
+      setApkCheckState({ status: 'idle' });
+      const current = getNativeApkUpdateState();
+      setApkProgress(current);
+      if (current.state === 'checking') {
+        startApkPolling();
+      } else {
+        applyPolledApkState(current);
+      }
+      return;
+    }
+
+    setCheckingApk(false);
+    if (res.status === 'available' && res.remoteVersion) {
+      setApkCheckState({
+        status: 'available',
+        remoteVersion: res.remoteVersion,
+      });
+      setApkProgress(getNativeApkUpdateState());
+    } else {
+      setApkCheckState({ status: 'latest' });
+    }
+  };
+
+  const handleDownloadAndInstallApk = () => {
+    if (!nativeUpdaterAvailable) return;
+    const started = downloadAndInstallNativeApk();
+    const current = getNativeApkUpdateState();
+    setApkProgress(current);
+    if (
+      started &&
+      current.state !== 'ready_to_install' &&
+      current.state !== 'failed'
+    ) {
+      startApkPolling();
+    }
+  };
 
   const handleToggleBiometric = () => {
     const next = !biometricEnabled;
@@ -284,6 +428,12 @@ export function SettingsPage() {
     { value: 'system', label: 'System', icon: Monitor },
   ];
 
+  const isApkBusy =
+    checkingApk ||
+    apkProgress.state === 'checking' ||
+    apkProgress.state === 'downloading' ||
+    apkProgress.state === 'verifying';
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -488,6 +638,86 @@ export function SettingsPage() {
             {__APP_COMMIT__ ? ` · ${__APP_COMMIT__}` : ''}
           </span>
         </div>
+
+        {nativeApp && nativeVersion && (
+          <div className="rounded-xl border border-hairline bg-surface px-4 py-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-ink">Android app</p>
+                <p className="font-mono text-xs text-ink-muted">
+                  v{nativeVersion.version} (build {nativeVersion.versionCode})
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {apkProgress.state === 'ready_to_install' ? (
+                  <Button size="sm" onClick={handleDownloadAndInstallApk}>
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Install</span>
+                  </Button>
+                ) : apkCheckState.status === 'available' ? (
+                  <Button
+                    size="sm"
+                    disabled={isApkBusy}
+                    onClick={handleDownloadAndInstallApk}
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Download &amp; install</span>
+                  </Button>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={checkingApk || apkProgress.state === 'checking'}
+                  disabled={isApkBusy}
+                  onClick={handleCheckApkUpdate}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>Check for update</span>
+                </Button>
+              </div>
+            </div>
+
+            {(checkingApk || apkProgress.state === 'checking') && (
+              <p className="text-xs text-ink-muted">Checking for updates…</p>
+            )}
+            {apkProgress.state === 'downloading' && (
+              <p className="text-xs text-accent">
+                {apkProgress.percent >= 0
+                  ? `Downloading… ${apkProgress.percent}%`
+                  : 'Downloading…'}
+              </p>
+            )}
+            {apkProgress.state === 'verifying' && (
+              <p className="text-xs text-accent">Verifying update…</p>
+            )}
+            {apkProgress.state === 'failed' && (
+              <p className="text-xs text-danger">
+                {apkProgress.message || 'Download failed. Try again.'}
+              </p>
+            )}
+            {!isApkBusy &&
+              apkProgress.state !== 'failed' &&
+              apkCheckState.status === 'latest' && (
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                  You&apos;re on the latest version (v{nativeVersion.version}).
+                </p>
+              )}
+            {!isApkBusy &&
+              apkProgress.state !== 'failed' &&
+              apkCheckState.status === 'available' &&
+              apkCheckState.remoteVersion && (
+                <p className="text-xs text-accent">
+                  v{apkCheckState.remoteVersion} is available.
+                </p>
+              )}
+            {!isApkBusy &&
+              apkProgress.state !== 'failed' &&
+              apkCheckState.status === 'error' &&
+              apkCheckState.message && (
+                <p className="text-xs text-danger">{apkCheckState.message}</p>
+              )}
+          </div>
+        )}
 
         <div className="space-y-1.5 text-xs text-ink-secondary">
           <p>

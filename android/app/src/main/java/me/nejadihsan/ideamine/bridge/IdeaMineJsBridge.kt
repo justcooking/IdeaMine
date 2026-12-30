@@ -22,6 +22,8 @@ import me.nejadihsan.ideamine.data.IdeaMineDatabase
 import me.nejadihsan.ideamine.data.VaultSessionStore
 import me.nejadihsan.ideamine.security.BiometricLockHelper
 import me.nejadihsan.ideamine.sync.IdeaSyncWorker
+import me.nejadihsan.ideamine.update.ApkUpdater
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -30,7 +32,10 @@ class IdeaMineJsBridge(
     private val context: Context,
     private val sessionStore: VaultSessionStore,
     private val database: IdeaMineDatabase,
-    private val onRequestLegacyExport: ((filename: String, content: String, mimeType: String) -> Unit)? = null
+    private val onRequestLegacyExport: ((filename: String, content: String, mimeType: String) -> Unit)? = null,
+    private val apkUpdater: ApkUpdater? = null,
+    private val onStartApkUpdateCheck: (() -> Boolean)? = null,
+    private val onStartApkUpdateDownload: (() -> Boolean)? = null
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -104,6 +109,42 @@ class IdeaMineJsBridge(
                 true
             }
         }
+    }
+
+    @JavascriptInterface
+    fun checkForApkUpdate(): String {
+        val updater = apkUpdater
+        val versionName = updater?.getInstalledVersionName() ?: BuildConfig.VERSION_NAME
+        val versionCode = updater?.getInstalledVersionCode() ?: BuildConfig.VERSION_CODE.toLong()
+
+        val starter = onStartApkUpdateCheck
+        if (updater == null || starter == null) {
+            return JSONObject().apply {
+                put("status", "error")
+                put("versionName", versionName)
+                put("versionCode", versionCode)
+                put("message", "Updater unavailable")
+            }.toString()
+        }
+
+        val started = starter.invoke()
+        return JSONObject().apply {
+            put("status", "checking")
+            put("started", started)
+            put("versionName", versionName)
+            put("versionCode", versionCode)
+        }.toString()
+    }
+
+    @JavascriptInterface
+    fun downloadAndInstallApk(): Boolean {
+        return onStartApkUpdateDownload?.invoke() ?: false
+    }
+
+    @JavascriptInterface
+    fun getApkUpdateState(): String {
+        return apkUpdater?.progressToJson()
+            ?: JSONObject().put("state", "idle").toString()
     }
 
     private fun saveAndNotify(filename: String, content: String, mimeType: String): Boolean {
